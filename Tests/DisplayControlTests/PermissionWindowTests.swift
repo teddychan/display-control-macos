@@ -10,34 +10,34 @@ struct PermissionWindowTests {
         let suite = TestSuite()
         defer { suite.remove() }
 
-        #expect(FirstRunPermission(suiteName: suite.name).opensAtLaunch(granted: false))
+        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
     }
 
     @Test func firstLaunchWithPermissionNeverOpensItEvenAfterARevoke() {
         let suite = TestSuite()
         defer { suite.remove() }
 
-        #expect(!FirstRunPermission(suiteName: suite.name).opensAtLaunch(granted: true))
-        #expect(!FirstRunPermission(suiteName: suite.name).opensAtLaunch(granted: false))
+        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: true))
+        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
     }
 
     @Test func notNowKeepsItClosedOnLaterLaunches() {
         let suite = TestSuite()
         defer { suite.remove() }
 
-        let first = FirstRunPermission(suiteName: suite.name)
+        let first = FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!)
         #expect(first.opensAtLaunch(granted: false))
         first.settle()
 
-        #expect(!FirstRunPermission(suiteName: suite.name).opensAtLaunch(granted: false))
+        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
     }
 
     @Test func quittingWithTheWindowOpenShowsItAgainNextLaunch() {
         let suite = TestSuite()
         defer { suite.remove() }
 
-        #expect(FirstRunPermission(suiteName: suite.name).opensAtLaunch(granted: false))
-        #expect(FirstRunPermission(suiteName: suite.name).opensAtLaunch(granted: false))
+        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
+        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
     }
 
     // MARK: Text

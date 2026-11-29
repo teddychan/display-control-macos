@@ -7,22 +7,24 @@ import DragonKit
 @MainActor
 final class FirstRunPermission {
     private static let settledKey = "firstRunPermissionSettled"
-    private let defaults: UserDefaults?
+    private let defaults: UserDefaults
 
-    /// The parameter exists for tests; the app uses the settings suite, which Uninstall clears.
-    init(suiteName: String = SettingsModel.suiteName) {
-        defaults = UserDefaults(suiteName: suiteName)
+    /// The app's own defaults domain, not the settings suite: restoring an older backup replaces
+    /// the whole suite and would bring the window back. Uninstall clears this domain too.
+    /// The parameter exists for tests.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
     }
 
     /// A launch that finds the permission already granted settles it for good, so a later
     /// revoke never brings the window back.
     func opensAtLaunch(granted: Bool) -> Bool {
         if granted { settle() }
-        return !(defaults?.bool(forKey: Self.settledKey) ?? false)
+        return !defaults.bool(forKey: Self.settledKey)
     }
 
     func settle() {
-        defaults?.set(true, forKey: Self.settledKey)
+        defaults.set(true, forKey: Self.settledKey)
     }
 }
 

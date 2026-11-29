@@ -41,3 +41,8 @@
 "app.firstRun.note" = "它只檢查是否有輸入，絕不讀取或保存你輸入的內容。在你允許之前，自動變暗會保持關閉。";
 "app.firstRun.notNow" = "現在不要";
 "app.firstRun.openSettings" = "打開系統設定";
+"app.firstRun.unavailable.title" = "無法監測鍵盤和觸控板";
+"app.firstRun.unavailable.body" = "輸入監控已允許，但 %@ 暫時無法存取你的鍵盤和觸控板。它會自行不斷重試。在成功之前，自動變暗會保持關閉，這樣顯示器絕不會在無法點亮的情況下變暗。";
+"app.firstRun.unavailable.note" = "如果問題仍未解決，請在輸入監控中關閉 %@ 再重新開啟。它只檢查是否有輸入，絕不讀取或保存你輸入的內容。";
+"app.firstRun.ok" = "好";
+"app.firstRun.tryAgain" = "再試一次";

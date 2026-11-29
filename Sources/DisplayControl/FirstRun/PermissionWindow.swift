@@ -7,10 +7,12 @@ import DragonKit
 @MainActor
 final class PermissionWindowController: NSObject, NSWindowDelegate {
     private let window: NSWindow
-    /// Called once the window closes, whether by Not Now, the close button or `close()`.
+    private let rootView: PermissionWindowView
+    /// Called once the window closes, whether by Not Now, OK, the close button or `close()`.
     var onClose: (() -> Void)?
 
     init(rootView: PermissionWindowView) {
+        self.rootView = rootView
         let hosting = NSHostingController(rootView: rootView)
         hosting.sizingOptions = .preferredContentSize
         window = NSWindow(contentViewController: hosting)
@@ -33,9 +35,10 @@ final class PermissionWindowController: NSObject, NSWindowDelegate {
         window.close()
     }
 
-    /// The title bar is hidden, but assistive technologies still read the window's title.
-    func languageChanged() {
-        window.title = L("app.firstRun.title")
+    /// The title bar is hidden, but assistive technologies still read the window's title. It
+    /// follows the language and the state the window shows.
+    func refreshTitle() {
+        window.title = rootView.text.title
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -44,18 +47,22 @@ final class PermissionWindowController: NSObject, NSWindowDelegate {
 }
 
 /// App icon, title, body, a picture of the Input Monitoring list, the note, then Not Now and
-/// Open System Settings. Content on the standard window background; the one prominent button is
-/// the only tinted glass.
+/// Open System Settings; or, when Input Monitoring is granted but the monitor can't open, Try
+/// Again and OK. Content on the standard window background; the one prominent button is the only
+/// tinted glass.
 struct PermissionWindowView: View {
     @ObservedObject private var localization = LocalizationManager.shared
     let appName: String
-    /// Observed, so the body follows the chosen display.
+    /// Observed, so the window follows the chosen display and the permission.
     let autoDim: AutoDimController
-    let onNotNow: () -> Void
+    /// Not Now, or OK when the monitor can't open.
+    let onDismiss: () -> Void
     let onOpenSettings: () -> Void
+    /// Opens the monitor again now.
+    let onTryAgain: () -> Void
 
     var text: PermissionWindowText {
-        PermissionWindowText(appName: appName, displayName: autoDim.status.displayName)
+        PermissionWindowText(appName: appName, status: autoDim.status)
     }
 
     var body: some View {
@@ -78,22 +85,22 @@ struct PermissionWindowView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            // Granted, but the monitor couldn't open: the window stays open while it retries,
-            // and says so rather than sending the user back to a switch that is already on.
-            if !autoDim.status.needsInputMonitoring && !autoDim.status.isWatching {
-                Label(L("app.menu.state.monitorUnavailable"), systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             GlassEffectContainer {
                 HStack(spacing: 12) {
-                    Button(text.notNow, action: onNotNow)
-                        .buttonStyle(.glass)
-                        .keyboardShortcut(.cancelAction)
-                    Button(text.openSettings, action: onOpenSettings)
-                        .buttonStyle(.glassProminent)
-                        .keyboardShortcut(.defaultAction)
+                    if text.monitorUnavailable {
+                        Button(text.secondary, action: onTryAgain)
+                            .buttonStyle(.glass)
+                        Button(text.primary, action: onDismiss)
+                            .buttonStyle(.glassProminent)
+                            .keyboardShortcut(.defaultAction)
+                    } else {
+                        Button(text.secondary, action: onDismiss)
+                            .buttonStyle(.glass)
+                            .keyboardShortcut(.cancelAction)
+                        Button(text.primary, action: onOpenSettings)
+                            .buttonStyle(.glassProminent)
+                            .keyboardShortcut(.defaultAction)
+                    }
                 }
                 .controlSize(.large)
             }

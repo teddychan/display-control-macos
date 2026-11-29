@@ -41,3 +41,8 @@
 "app.firstRun.note" = "It only checks that input happened. It never reads or keeps what you type. Until you allow it, auto-dim stays off.";
 "app.firstRun.notNow" = "Not Now";
 "app.firstRun.openSettings" = "Open System Settings";
+"app.firstRun.unavailable.title" = "Can't Watch the Keyboard and Trackpad";
+"app.firstRun.unavailable.body" = "Input Monitoring is allowed, but %@ can't reach your keyboard and trackpad right now. It keeps trying on its own. Until it can, auto-dim stays off, so the display never goes dark with no way to light it.";
+"app.firstRun.unavailable.note" = "If this doesn't clear up, turn %@ off and on again in Input Monitoring. It only checks that input happened. It never reads or keeps what you type.";
+"app.firstRun.ok" = "OK";
+"app.firstRun.tryAgain" = "Try Again";

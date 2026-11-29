@@ -125,7 +125,7 @@ final class AutoDimController {
     /// display that isn't `key` goes Light first; then the new display follows the usual rules.
     /// While the Dark display can't be restored (unplugged, a write failing), the choice stays as
     /// it was. Choosing the display already selected changes nothing, so a picker writing its
-    /// current value back never pins the default display.
+    /// current value back has no effect.
     func chooseDisplay(_ key: DisplayKey) {
         guard key != displayChoices.selected,
               let chosen = DisplayList.controllable(display.connectedDisplays).first(where: { $0.key == key })
@@ -189,12 +189,21 @@ final class AutoDimController {
 
     /// Re-reads everything, publishes the status, and sets or clears the timer.
     private func update() {
+        keepDefaultAsChoice()
         let next = makeStatus()
         if next != status { status = next }
         let choices = DisplayChoices(connected: display.connectedDisplays, chosen: settings.chosenDisplay)
         if choices != displayChoices { displayChoices = choices }
         onChange?()
         reschedule()
+    }
+
+    /// The first time a controllable display is seen, the default display becomes the choice, so
+    /// Dark Now and auto-dim never move to another display on their own when it is unplugged.
+    private func keepDefaultAsChoice() {
+        guard settings.chosenDisplay == nil,
+              let display = DisplayList.defaultDisplay(display.connectedDisplays) else { return }
+        settings.chosenDisplay = ChosenDisplay(display)
     }
 
     private var armed: Bool {

@@ -39,7 +39,7 @@ private struct GeneralPaneView: View {
                     .dragonAnnotation(LocalizedStringKey(L("app.general.displayHint")))
             }
             DragonSection(LocalizedStringKey(L("app.general.autoDimSection"))) {
-                if autoDim.status.needsInputMonitoring { paused }
+                if autoDim.status.needsInputMonitoring || !autoDim.status.isWatching { paused }
                 Toggle(L("app.general.autoDim"), isOn: $autoDim.autoDim)
                     .disabled(!autoDim.status.autoDimEnabled)
                     .dragonAnnotation(LocalizedStringKey(L("app.general.autoDimHint")))
@@ -74,17 +74,22 @@ private struct GeneralPaneView: View {
         }
     }
 
-    /// Input Monitoring is missing: auto-dim is paused until it is granted in Permissions.
+    /// Auto-dim is paused, as the menu says: Input Monitoring is missing (with a link to grant it
+    /// in Permissions), or the keyboard and trackpad monitor couldn't open.
     private var paused: some View {
-        LabeledContent {
-            Button(L("app.general.openPermissions"), action: openPermissions)
-                .buttonStyle(.link)
+        let needsPermission = autoDim.status.needsInputMonitoring
+        let detail = needsPermission
+            ? String(format: L("app.menu.state.pausedDetail"), AppIdentity.displayName)
+            : L("app.menu.state.monitorUnavailable")
+        return LabeledContent {
+            if needsPermission {
+                Button(L("app.general.openPermissions"), action: openPermissions)
+                    .buttonStyle(.link)
+            }
         } label: {
             Label(L("app.menu.state.paused"), systemImage: "exclamationmark.triangle.fill")
                 .symbolRenderingMode(.multicolor)
         }
-        .dragonAnnotation(
-            LocalizedStringKey(String(format: L("app.menu.state.pausedDetail"), AppIdentity.displayName))
-        )
+        .dragonAnnotation(LocalizedStringKey(detail))
     }
 }

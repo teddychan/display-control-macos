@@ -41,3 +41,19 @@ struct UninstallPolicyTests {
         #expect(!UninstallPolicy.removesDisplayLocks(bundleExists: false, runningCopies: [42, 7], currentPID: 42))
     }
 }
+
+/// When quitting removes this build's own dark-state folder (#50).
+struct UninstallDarkStatePolicyTests {
+    @Test func aLoneUninstalledCopyRemovesItsDarkState() {
+        #expect(UninstallPolicy.removesDarkState(bundleExists: false, runningCopiesOfThisBuild: [42], currentPID: 42))
+    }
+
+    @Test func anOrdinaryQuitKeepsTheDarkState() {
+        #expect(!UninstallPolicy.removesDarkState(bundleExists: true, runningCopiesOfThisBuild: [42], currentPID: 42))
+    }
+
+    @Test func anotherCopyOfThisBuildKeepsTheDarkState() {
+        // That copy owns the state (the Backup relaunch handoff) and may be saving it.
+        #expect(!UninstallPolicy.removesDarkState(bundleExists: false, runningCopiesOfThisBuild: [42, 7], currentPID: 42))
+    }
+}

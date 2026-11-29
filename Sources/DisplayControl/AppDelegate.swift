@@ -163,18 +163,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Quit restores the display. Uninstall ends here too: DragonKit's uninstaller terminates
     /// the app once the bundle is in the Trash. The shared lock files go then, after the restore
     /// let this copy's lock go, and only the ones no other copy holds: DragonKit's cleanup paths
-    /// would delete them all.
+    /// would delete them all. So does this build's dark-state folder, here rather than in
+    /// DragonKit's cleanup paths for the same reason as the locks and one more: those are removed
+    /// before the app quits, so before the restore here that still needs the saved state.
     func applicationWillTerminate(_ notification: Notification) {
         autoDim.quit()
-        let runningCopies = [AppIdentity.releaseBundleID, "\(AppIdentity.releaseBundleID).debug"]
-            .flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
-            .map(\.processIdentifier)
+        let bundleExists = FileManager.default.fileExists(atPath: Bundle.main.bundlePath)
+        let currentPID = ProcessInfo.processInfo.processIdentifier
+        let copies = { (id: String) in
+            NSRunningApplication.runningApplications(withBundleIdentifier: id).map(\.processIdentifier)
+        }
         if UninstallPolicy.removesDisplayLocks(
-            bundleExists: FileManager.default.fileExists(atPath: Bundle.main.bundlePath),
-            runningCopies: runningCopies,
-            currentPID: ProcessInfo.processInfo.processIdentifier
+            bundleExists: bundleExists,
+            runningCopies: copies(AppIdentity.releaseBundleID) + copies("\(AppIdentity.releaseBundleID).debug"),
+            currentPID: currentPID
         ) {
             FileDisplayLock.shared().removeUnheldFiles()
+        }
+        if UninstallPolicy.removesDarkState(
+            bundleExists: bundleExists, runningCopiesOfThisBuild: copies(AppIdentity.bundleID), currentPID: currentPID
+        ) {
+            FileDarkStateStore.appDefault().removeFolderIfNothingSaved()
         }
     }
 

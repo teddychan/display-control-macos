@@ -13,4 +13,12 @@ enum UninstallPolicy {
     static func removesDisplayLocks(bundleExists: Bool, runningCopies: [Int32], currentPID: Int32) -> Bool {
         !bundleExists && !runningCopies.contains { $0 != currentPID }
     }
+
+    /// Whether quitting removes this build's own dark-state folder. Only after an uninstall, and
+    /// only while no other copy of this build runs: that copy owns the state and may be saving
+    /// it. The other build keeps its own folder, so it doesn't count. The folder itself goes only
+    /// once nothing is saved (`FileDarkStateStore.removeFolderIfNothingSaved`).
+    static func removesDarkState(bundleExists: Bool, runningCopiesOfThisBuild: [Int32], currentPID: Int32) -> Bool {
+        !bundleExists && !runningCopiesOfThisBuild.contains { $0 != currentPID }
+    }
 }

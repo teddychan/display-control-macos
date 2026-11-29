@@ -90,7 +90,7 @@ final class FileDisplayLock: DisplayLock {
         let dir = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard dir >= 0 else { return }
         defer { close(dir) }
-        for name in Self.names(in: dir) where name.hasSuffix(".lock") {
+        for name in entryNames(ofDirectory: dir) where name.hasSuffix(".lock") {
             let fd = openat(dir, name, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
             guard fd >= 0 else { continue }
             var locked = stat()
@@ -103,25 +103,6 @@ final class FileDisplayLock: DisplayLock {
             close(fd)
         }
         rmdir(folder.path)
-    }
-
-    /// The entries of the folder open as `dir`, read through a copy of the descriptor.
-    private static func names(in dir: Int32) -> [String] {
-        let copy = dup(dir)
-        guard copy >= 0 else { return [] }
-        guard let stream = fdopendir(copy) else {
-            close(copy)
-            return []
-        }
-        defer { closedir(stream) }
-        var names: [String] = []
-        while let entry = readdir(stream) {
-            var name = entry.pointee.d_name
-            names.append(withUnsafePointer(to: &name) {
-                String(cString: UnsafeRawPointer($0).assumingMemoryBound(to: CChar.self))
-            })
-        }
-        return names
     }
 
     /// The path still names the file open as `fd`.

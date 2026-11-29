@@ -142,18 +142,39 @@ struct DisplayChoiceTests {
         rig.autoDim.chooseDisplay(Fixtures.dell.key)
 
         #expect(rig.display.isDark)
-        #expect(rig.settings.chosenDisplay == nil)
+        #expect(rig.settings.chosenDisplay == ChosenDisplay(Fixtures.studio))
         #expect(rig.autoDim.displayChoices.selected == Fixtures.studio.key)
     }
 
-    @Test func choosingTheDisplayAlreadyInUseKeepsFollowingTheDefault() {
+    @Test func theDefaultDisplayIsKeptAsTheChoiceOnceSeen() {
         let rig = make()
         defer { rig.suite.remove() }
+        #expect(rig.settings.chosenDisplay == ChosenDisplay(Fixtures.studio))
 
-        // SwiftUI can write a picker's current value back when it rebuilds.
-        rig.autoDim.chooseDisplay(Fixtures.studio.key)
+        rig.hardware.displays = [Fixtures.dell]
+        rig.display.displaysChanged()
+        rig.autoDim.darkNow()
 
+        #expect(!rig.display.isDark)
+        #expect(rig.hardware.states[Fixtures.dell.key] == Fixtures.dellState)
+        #expect(rig.autoDim.displayChoices.choices == [
+            DisplayChoice(key: Fixtures.dell.key, name: "DELL U2723QE", isAvailable: true),
+            DisplayChoice(key: Fixtures.studio.key, name: "Studio Display", isAvailable: false),
+        ])
+    }
+
+    @Test func withNoDisplayAtLaunchTheFirstOneSeenBecomesTheChoice() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.settings.chosenDisplay = nil
+        rig.hardware.displays = []
+        rig.display.displaysChanged()
         #expect(rig.settings.chosenDisplay == nil)
+
+        rig.hardware.displays = [Fixtures.dell]
+        rig.display.displaysChanged()
+
+        #expect(rig.settings.chosenDisplay == ChosenDisplay(Fixtures.dell))
     }
 
     @Test func aMissingChosenDisplayIsNeverSwappedForAnother() {
@@ -192,7 +213,7 @@ struct DisplayChoiceTests {
 
         rig.autoDim.chooseDisplay(Fixtures.virtual.key)
 
-        #expect(rig.settings.chosenDisplay == nil)
+        #expect(rig.settings.chosenDisplay == ChosenDisplay(Fixtures.studio))
         #expect(rig.autoDim.displayChoices.selected == Fixtures.studio.key)
     }
 

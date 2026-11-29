@@ -8,7 +8,8 @@ struct AppSettings: Codable, Sendable, Equatable {
     var showInMenuBar = true
     var autoDim = true
     var dimAfterMinutes = DimAfter.defaultMinutes
-    /// `nil` until the user picks one: Dark Now and auto-dim then use the default display.
+    /// `nil` until a controllable display is first seen; then the default display, until the user
+    /// picks another.
     var chosenDisplay: ChosenDisplay?
 }
 

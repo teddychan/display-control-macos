@@ -21,3 +21,9 @@
 "app.whatsNew.added1" = "설정, 로그인 시 실행, 8개 언어를 지원하는 메뉴 막대 앱입니다.";
 "app.whatsNew.added2" = "메뉴의 지금 어둡게와 지금 밝게로 디스플레이를 검게 만들고 원래대로 되돌립니다.";
 "app.settings.windowTitle" = "%@ 설정";
+"app.menu.allowInputMonitoring" = "입력 모니터링 허용…";
+"app.menu.state.paused" = "자동 어둡게가 일시 정지됨";
+"app.menu.state.pausedDetail" = "%@이(가) 책상으로 돌아온 것을 알아차리려면 입력 모니터링이 필요합니다.";
+"app.permission.inputMonitoring.title" = "입력 모니터링";
+"app.permission.inputMonitoring.detail" = "키를 누르거나 트랙패드나 마우스를 건드리면 앱이 디스플레이를 다시 밝힐 수 있게 합니다. 입력이 있었는지만 확인하며, 입력한 내용은 절대 읽거나 저장하지 않습니다.";
+"app.whatsNew.added3" = "Mac에서 키를 누르거나 트랙패드나 마우스를 건드리면 디스플레이가 다시 밝아집니다.";

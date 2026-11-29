@@ -35,25 +35,39 @@ enum StatusMenu {
 
     /// What the app's own items show.
     struct State: Equatable {
+        /// The running bundle's name, for the permission-missing line.
+        var appName: String
         /// The chosen display's name, or `nil` when no controllable display is connected.
         var displayName: String?
         var isDark: Bool
         var canGoDark: Bool
+        /// Input Monitoring is missing, so nothing could light a Dark display.
+        var needsInputMonitoring: Bool
     }
 
     private enum Tag: Int {
-        case stateLine = 1, darkNow, lightNow
+        case stateLine = 1, darkNow, lightNow, allowInputMonitoring
     }
 
-    /// The disabled state line, a separator, Dark Now and Light Now.
-    static func appItems(_ state: State, onDarkNow: @escaping () -> Void, onLightNow: @escaping () -> Void) -> [NSMenuItem] {
+    /// Allow Input Monitoring… (shown only while it's missing), the disabled state line, a
+    /// separator, Dark Now and Light Now.
+    static func appItems(
+        _ state: State,
+        onAllowInputMonitoring: @escaping () -> Void,
+        onDarkNow: @escaping () -> Void,
+        onLightNow: @escaping () -> Void
+    ) -> [NSMenuItem] {
+        let allow = ActionMenuItem(
+            title: L("app.menu.allowInputMonitoring"), symbolName: "lock.shield", handler: onAllowInputMonitoring
+        )
+        allow.tag = Tag.allowInputMonitoring.rawValue
         let stateLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         stateLine.tag = Tag.stateLine.rawValue
         let dark = ActionMenuItem(title: L("app.menu.darkNow"), symbolName: "moon.fill", handler: onDarkNow)
         dark.tag = Tag.darkNow.rawValue
         let light = ActionMenuItem(title: L("app.menu.lightNow"), symbolName: "sun.max", handler: onLightNow)
         light.tag = Tag.lightNow.rawValue
-        let items = [stateLine, .separator(), dark, light]
+        let items = [allow, stateLine, .separator(), dark, light]
         update(items, with: state)
         return items
     }
@@ -66,13 +80,19 @@ enum StatusMenu {
     private static func update(_ items: [NSMenuItem], with state: State) {
         for item in items {
             switch Tag(rawValue: item.tag) {
+            case .allowInputMonitoring:
+                item.isHidden = !state.needsInputMonitoring
+                item.isEnabled = true
             case .stateLine:
                 item.title = stateLine(state)
+                item.subtitle = state.needsInputMonitoring
+                    ? String(format: L("app.menu.state.pausedDetail"), state.appName)
+                    : nil
                 item.isEnabled = false
             case .darkNow:
-                item.isEnabled = state.canGoDark
+                item.isEnabled = state.canGoDark && !state.needsInputMonitoring
             case .lightNow:
-                item.isEnabled = state.isDark
+                item.isEnabled = state.isDark && !state.needsInputMonitoring
             case nil:
                 break
             }
@@ -80,6 +100,7 @@ enum StatusMenu {
     }
 
     private static func stateLine(_ state: State) -> String {
+        if state.needsInputMonitoring { return L("app.menu.state.paused") }
         guard let name = state.displayName else { return L("app.menu.state.noDisplay") }
         return String(format: L(state.isDark ? "app.menu.state.dark" : "app.menu.state.light"), name)
     }

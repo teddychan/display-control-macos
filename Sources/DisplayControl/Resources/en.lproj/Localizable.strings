@@ -21,3 +21,9 @@
 "app.whatsNew.added1" = "A menu bar app with Settings, launch at login and eight languages.";
 "app.whatsNew.added2" = "Dark Now and Light Now in the menu turn the display black and bring it back as it was.";
 "app.settings.windowTitle" = "%@ Settings";
+"app.menu.allowInputMonitoring" = "Allow Input Monitoring…";
+"app.menu.state.paused" = "Auto-dim is paused";
+"app.menu.state.pausedDetail" = "%@ needs Input Monitoring to notice when you're back at the desk.";
+"app.permission.inputMonitoring.title" = "Input Monitoring";
+"app.permission.inputMonitoring.detail" = "Lets the app light the display when you press a key or touch the trackpad or mouse. It only checks that input happened. It never reads or keeps what you type.";
+"app.whatsNew.added3" = "A key press or a trackpad or mouse touch at the Mac lights the display again.";

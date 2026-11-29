@@ -123,10 +123,17 @@ final class AutoDimController {
 
     /// Makes Dark Now and auto-dim act on `key`, a display the popup lists as available. A Dark
     /// display that isn't `key` goes Light first; then the new display follows the usual rules.
+    /// While the Dark display can't be restored (unplugged, a write failing), the choice stays as
+    /// it was. Choosing the display already selected changes nothing, so a picker writing its
+    /// current value back never pins the default display.
     func chooseDisplay(_ key: DisplayKey) {
-        guard let chosen = DisplayList.controllable(display.connectedDisplays).first(where: { $0.key == key })
+        guard key != displayChoices.selected,
+              let chosen = DisplayList.controllable(display.connectedDisplays).first(where: { $0.key == key })
         else { return }
-        if display.isDark && display.darkDisplay != key { display.lightNow() }
+        if display.isDark && display.darkDisplay != key {
+            display.lightNow()
+            guard !display.isDark else { return }
+        }
         settings.chosenDisplay = ChosenDisplay(chosen)
         update()
     }

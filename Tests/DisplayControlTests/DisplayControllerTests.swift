@@ -197,4 +197,47 @@ struct DisplayControllerTests {
         #expect(!virtualOnly.canGoDark)
         #expect(virtualOnly.displayName == nil)
     }
+
+    @Test func aFailedRestoreWriteKeepsTheSavedStateForARetry() {
+        let (controller, hardware, store) = make()
+        controller.darkNow()
+        hardware.failingWrite = "brightness"
+
+        controller.lightNow()
+
+        #expect(controller.isDark)
+        #expect(store.saved?.state == Fixtures.studioState)
+
+        hardware.failingWrite = nil
+        controller.lightNow()
+        #expect(!controller.isDark)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func aDisplayAnotherCopyAlreadyDarkenedIsNotDarkenedAgain() {
+        var alreadyDark = Fixtures.studioState
+        alreadyDark.brightness = 0
+        alreadyDark.gamma = Fixtures.ramp.zeroed
+        let (controller, hardware, store) = make([(Fixtures.studio, alreadyDark)])
+
+        controller.darkNow()
+
+        #expect(!controller.isDark)
+        #expect(store.saved == nil)
+        #expect(hardware.calls.isEmpty)
+    }
+
+    @Test func aQuickUnplugAndReturnStillRestores() {
+        let (controller, hardware, _) = make()
+        controller.darkNow()
+
+        // macOS reports the removal; the settled check runs only after the display is back.
+        let studio = hardware.displays.removeFirst()
+        controller.noteDisplayChange()
+        hardware.displays.append(studio)
+        controller.displaysChanged()
+
+        #expect(!controller.isDark)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
 }

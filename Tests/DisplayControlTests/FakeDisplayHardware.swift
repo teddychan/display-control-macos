@@ -14,6 +14,8 @@ final class FakeDisplayHardware: DisplayHardware {
     var displays: [ConnectedDisplay]
     var states: [DisplayKey: DisplayState]
     private(set) var calls: [Call] = []
+    /// Writes of this kind fail (and change nothing) while set.
+    var failingWrite: String?
 
     init(_ displays: [(ConnectedDisplay, DisplayState)]) {
         self.displays = displays.map(\.0)
@@ -27,19 +29,25 @@ final class FakeDisplayHardware: DisplayHardware {
         return states[display.key]
     }
 
-    func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay) {
+    func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay) -> Bool {
         calls.append(.setAutoBrightness(display.key, on))
+        guard failingWrite != "autoBrightness" else { return false }
         states[display.key]?.autoBrightness = on
+        return true
     }
 
-    func setBrightness(_ value: Float, on display: ConnectedDisplay) {
+    func setBrightness(_ value: Float, on display: ConnectedDisplay) -> Bool {
         calls.append(.setBrightness(display.key, value))
+        guard failingWrite != "brightness" else { return false }
         states[display.key]?.brightness = value
+        return true
     }
 
-    func setGamma(_ table: GammaTable, on display: ConnectedDisplay) {
+    func setGamma(_ table: GammaTable, on display: ConnectedDisplay) -> Bool {
         calls.append(.setGamma(display.key, table))
+        guard failingWrite != "gamma" else { return false }
         states[display.key]?.gamma = table
+        return true
     }
 
     func clearCalls() { calls = [] }
@@ -65,15 +73,19 @@ final class MemoryDarkStateStore: DarkStateStore {
 enum Fixtures {
     static let studio = ConnectedDisplay(
         key: DisplayKey(vendor: 0x610, model: 0xAE3A, serial: 1),
-        displayID: 3, name: "Studio Display", canSetBrightness: true
+        displayID: 3, name: "Studio Display", canSetBrightness: true, isBuiltIn: false
     )
     static let dell = ConnectedDisplay(
         key: DisplayKey(vendor: 0x10AC, model: 0x4321, serial: 7),
-        displayID: 4, name: "DELL U2723QE", canSetBrightness: true
+        displayID: 4, name: "DELL U2723QE", canSetBrightness: true, isBuiltIn: false
     )
     static let virtual = ConnectedDisplay(
         key: DisplayKey(vendor: 0x896, model: 0x50C1, serial: 9),
-        displayID: 6, name: "Virtual Display", canSetBrightness: false
+        displayID: 6, name: "Virtual Display", canSetBrightness: false, isBuiltIn: false
+    )
+    static let builtIn = ConnectedDisplay(
+        key: DisplayKey(vendor: 0x610, model: 0xA050, serial: 0),
+        displayID: 1, name: "Built-in Retina Display", canSetBrightness: true, isBuiltIn: true
     )
 
     static let ramp = GammaTable(

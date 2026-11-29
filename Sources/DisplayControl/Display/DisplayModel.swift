@@ -16,6 +16,8 @@ struct ConnectedDisplay: Equatable, Sendable {
     /// DisplayServices can set this display's brightness. Virtual displays, and displays whose
     /// brightness the Mac can't control, can't.
     var canSetBrightness: Bool
+    /// A Mac's own panel. The app is for an external display and never darkens this one.
+    var isBuiltIn: Bool
 }
 
 /// A display's gamma table, one channel per array.
@@ -31,6 +33,11 @@ struct GammaTable: Equatable, Codable, Sendable {
             green: Array(repeating: 0, count: green.count),
             blue: Array(repeating: 0, count: blue.count)
         )
+    }
+
+    /// Already true black, for example because another copy of the app went Dark.
+    var isZeroed: Bool {
+        !red.isEmpty && (red + green + blue).allSatisfy { $0 == 0 }
     }
 }
 
@@ -51,9 +58,14 @@ struct SavedDarkState: Equatable, Codable, Sendable {
 }
 
 enum DisplayList {
-    /// The displays the app may touch: those whose brightness it can set.
+    /// The displays the app may touch: external displays whose brightness it can set, and whose
+    /// identity is unique. Two panels reporting the same vendor, model and serial (no serial at
+    /// all, say) can't be told apart, so saved state could land on the wrong one: neither is
+    /// listed.
     static func controllable(_ displays: [ConnectedDisplay]) -> [ConnectedDisplay] {
-        displays.filter(\.canSetBrightness)
+        let candidates = displays.filter { $0.canSetBrightness && !$0.isBuiltIn }
+        let counts = Dictionary(candidates.map { ($0.key, 1) }, uniquingKeysWith: +)
+        return candidates.filter { counts[$0.key] == 1 }
     }
 
     /// An Apple Studio Display when one is controllable, otherwise the first controllable display.

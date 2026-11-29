@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import DisplayControl
@@ -7,6 +8,9 @@ import Testing
 ///
 /// Modes, from `DISPLAY_CONTROL_HARDWARE`:
 /// - `dark`: Dark for at most 3 seconds, then Light; the end state must match the start.
+/// - `overwrite`: Dark, then WindowServer puts the ColorSync table back, as it does when any app
+///   that set gamma quits (#26). The zero table must be back within half a second and stay for
+///   two seconds, then Light; the end state must match the start. Dark for about 3 seconds.
 /// - `hang`: Dark, then `kill -9` itself after a second, as a crash would.
 /// - `restore`: what the next launch does: restore from the saved state, then check it.
 @MainActor
@@ -22,7 +26,7 @@ struct HardwareCheckTests {
         let controller = DisplayController(hardware: hardware, store: store)
 
         switch mode {
-        case "dark", "hang":
+        case "dark", "overwrite", "hang":
             let display = try #require(DisplayList.defaultDisplay(hardware.connectedDisplays()))
             let start = try #require(hardware.readState(of: display))
             log("display \(display.name), start \(describe(start))")
@@ -31,12 +35,15 @@ struct HardwareCheckTests {
             // Kept until readback confirms the restore: Light deletes the saved state as soon as
             // its writes report success, and the script needs a copy if readback disagrees.
             let backup = folder.appending(path: "backup", directoryHint: .isDirectory)
-            if mode == "dark" {
+            if mode != "hang" {
                 try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
                 try FileManager.default.copyItem(
                     at: folder.appending(path: "dark-state.json"), to: backup.appending(path: "dark-state.json"))
             }
             log("DARK at \(timestamp())")
+            // The previous run's process quitting makes WindowServer put the ColorSync table back
+            // a moment later (#26); give the watch time to undo that before reading.
+            try await Task.sleep(for: .milliseconds(500))
             let dark = try #require(hardware.readState(of: display))
             log("dark state \(describe(dark))")
             try #require(dark.brightness < 0.01)
@@ -53,7 +60,11 @@ struct HardwareCheckTests {
                 return
             }
 
-            try await Task.sleep(for: .seconds(3))
+            if mode == "overwrite" {
+                try await checkOverwriteIsUndone(on: display, hardware: hardware)
+            } else {
+                try await Task.sleep(for: .seconds(3))
+            }
             controller.lightNow()
             log("LIGHT at \(timestamp())")
             let end = try #require(hardware.readState(of: display))
@@ -75,6 +86,28 @@ struct HardwareCheckTests {
         default:
             Issue.record("unknown mode \(mode)")
         }
+    }
+
+    /// Expectations rather than requirements, so Light still runs when one fails.
+    private func checkOverwriteIsUndone(on display: ConnectedDisplay, hardware: SystemDisplayHardware) async throws {
+        CGDisplayRestoreColorSyncSettings()
+        let overwritten = ContinuousClock.now
+        log("COLORSYNC RESTORED at \(timestamp()), gamma max \(hardware.readGamma(of: display)?.red.max() ?? -1)")
+        var zeroedAfter: Duration?
+        while zeroedAfter == nil, ContinuousClock.now - overwritten < .seconds(1) {
+            try await Task.sleep(for: .milliseconds(10))
+            if hardware.readGamma(of: display)?.isZeroed == true { zeroedAfter = ContinuousClock.now - overwritten }
+        }
+        log("zero table back after \(zeroedAfter.map { "\($0)" } ?? "never")")
+        #expect(zeroedAfter.map { $0 <= .milliseconds(500) } == true)
+
+        var notBlack = 0
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(100))
+            if hardware.readGamma(of: display)?.isZeroed != true { notBlack += 1 }
+        }
+        log("readbacks not black over the next 2 s: \(notBlack) of 20")
+        #expect(notBlack == 0)
     }
 
     @discardableResult

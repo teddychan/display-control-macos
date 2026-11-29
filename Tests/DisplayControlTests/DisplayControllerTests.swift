@@ -7,10 +7,21 @@ struct DisplayControllerTests {
         _ displays: [(ConnectedDisplay, DisplayState)] = [(Fixtures.studio, Fixtures.studioState)],
         saved: SavedDarkState? = nil
     ) -> (DisplayController, FakeDisplayHardware, MemoryDarkStateStore) {
+        let (controller, hardware, store, _) = makeWatched(displays, saved: saved)
+        return (controller, hardware, store)
+    }
+
+    private func makeWatched(
+        _ displays: [(ConnectedDisplay, DisplayState)] = [(Fixtures.studio, Fixtures.studioState)],
+        saved: SavedDarkState? = nil
+    ) -> (DisplayController, FakeDisplayHardware, MemoryDarkStateStore, FakeDarkWatch) {
         let hardware = FakeDisplayHardware(displays)
         let store = MemoryDarkStateStore(saved)
-        return (DisplayController(hardware: hardware, store: store), hardware, store)
+        let watch = FakeDarkWatch()
+        return (DisplayController(hardware: hardware, store: store, watch: watch), hardware, store, watch)
     }
+
+    private static let black = GammaTable(red: [0, 0, 0], green: [0, 0, 0], blue: [0, 0, 0])
 
     @Test func darkThenLightReturnsTheStartingState() {
         let (controller, hardware, _) = make()
@@ -307,6 +318,78 @@ struct DisplayControllerTests {
 
         #expect(!controller.isDark)
         #expect(hardware.calls.isEmpty)
+        #expect(store.saved == saved)
+    }
+
+    // MARK: Keeping Dark black (#26)
+
+    @Test func gammaOverwrittenWhileDarkIsZeroedAgainOnTheWatchCheck() {
+        let (controller, hardware, store, watch) = makeWatched()
+        controller.darkNow()
+        let saved = store.saved
+
+        // Another process that had set gamma quit, and WindowServer put the profile back.
+        hardware.states[Fixtures.studio.key]?.gamma = Fixtures.ramp
+        hardware.clearCalls()
+        watch.check()
+        // The next check finds it black and writes nothing.
+        watch.check()
+
+        #expect(hardware.calls == [.setGamma(Fixtures.studio.key, Self.black)])
+        #expect(hardware.states[Fixtures.studio.key]?.gamma == Self.black)
+        #expect(store.saved == saved)
+
+        // Light puts back the pre-dark table, not the one that overwrote Dark.
+        controller.lightNow()
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func theWatchRunsOnlyWhileDarkAndNothingIsReassertedAfterLight() throws {
+        let (controller, hardware, _, watch) = makeWatched()
+        #expect(!watch.isRunning)
+        controller.darkNow()
+        #expect(watch.isRunning)
+        let lateCheck = try #require(watch.handler)
+
+        controller.lightNow()
+        #expect(!watch.isRunning)
+        hardware.clearCalls()
+        lateCheck()
+
+        #expect(hardware.calls.isEmpty)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func aLightWhoseWriteFailedIsNotDarkenedAgainByACheck() throws {
+        let (controller, hardware, _, watch) = makeWatched()
+        controller.darkNow()
+        let check = try #require(watch.handler)
+
+        hardware.failingWrite = "brightness"
+        controller.lightNow()
+        #expect(controller.isDark)
+        hardware.states[Fixtures.studio.key]?.gamma = Fixtures.ramp
+        hardware.clearCalls()
+        check()
+
+        #expect(hardware.calls.isEmpty)
+    }
+
+    @Test func aDisplayChangeWhileDarkPutsTheZeroTableBack() {
+        let (controller, hardware, store, _) = makeWatched(
+            [(Fixtures.studio, Fixtures.studioState), (Fixtures.dell, Fixtures.dellState)])
+        controller.darkNow()
+        let saved = store.saved
+
+        // A reconfiguration resets the Dark display to its ColorSync table.
+        hardware.states[Fixtures.studio.key]?.gamma = Fixtures.ramp
+        hardware.displays.removeAll { $0 == Fixtures.dell }
+        hardware.clearCalls()
+        controller.noteDisplayChange()
+        controller.displaysChanged()
+
+        #expect(controller.isDark)
+        #expect(hardware.calls == [.setGamma(Fixtures.studio.key, Self.black)])
         #expect(store.saved == saved)
     }
 }

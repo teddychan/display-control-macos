@@ -98,6 +98,12 @@ final class SystemDisplayHardware: DisplayHardware {
             autoBrightness = enabled
         }
 
+        guard let gamma = readGamma(of: display) else { return nil }
+        return DisplayState(autoBrightness: autoBrightness, brightness: brightness, gamma: gamma)
+    }
+
+    func readGamma(of display: ConnectedDisplay) -> GammaTable? {
+        let id = display.displayID
         let capacity = Int(CGDisplayGammaTableCapacity(id))
         guard capacity > 0 else { return nil }
         var red = [CGGammaValue](repeating: 0, count: capacity)
@@ -107,14 +113,10 @@ final class SystemDisplayHardware: DisplayHardware {
         guard CGGetDisplayTransferByTable(id, UInt32(capacity), &red, &green, &blue, &sampleCount) == .success,
               sampleCount > 0 else { return nil }
         let samples = Int(sampleCount)
-        return DisplayState(
-            autoBrightness: autoBrightness,
-            brightness: brightness,
-            gamma: GammaTable(
-                red: Array(red.prefix(samples)),
-                green: Array(green.prefix(samples)),
-                blue: Array(blue.prefix(samples))
-            )
+        return GammaTable(
+            red: Array(red.prefix(samples)),
+            green: Array(green.prefix(samples)),
+            blue: Array(blue.prefix(samples))
         )
     }
 

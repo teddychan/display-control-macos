@@ -173,7 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             appName: AppIdentity.displayName,
             displayName: display.displayName,
             isDark: display.isDark,
-            canGoDark: display.canGoDark,
+            canGoDark: display.canGoDark && input.isWatching,
             needsInputMonitoring: !input.hasInputMonitoring
         )
     }

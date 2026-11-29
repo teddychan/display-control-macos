@@ -25,6 +25,9 @@ final class FakeInputMonitor: LocalInputMonitoring {
 
     func stop() { onInput = nil }
 
+    private(set) var ignoredUntil: Date?
+    func ignoreInput(until date: Date) { ignoredUntil = date }
+
     /// Sends input `seconds` after `t0`.
     func send(_ deviceClass: InputDeviceClass, at seconds: TimeInterval = 5) {
         onInput?(LocalInputEvent(deviceClass: deviceClass, timestamp: t0.addingTimeInterval(seconds)))
@@ -68,16 +71,20 @@ struct LocalInputControllerTests {
         #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
     }
 
-    @Test func theTailOfTheDarkNowClickDoesNotLightTheDisplay() {
-        let (input, display, monitor, _, _) = make()
+    @Test func darkNowHasTheMonitorIgnoreTheTailOfTheClickThatChoseIt() {
+        let (input, _, monitor, _, _) = make()
+
         input.darkNow()
 
-        monitor.send(.pointer, at: 0.1)
-        monitor.send(.keyboard, at: LocalInputController.gracePeriod - 0.01)
-        #expect(display.isDark)
+        #expect(monitor.ignoredUntil == t0.addingTimeInterval(1))
+    }
 
-        monitor.send(.pointer, at: LocalInputController.gracePeriod)
-        #expect(!display.isDark)
+    @Test func aRefusedDarkNowIgnoresNothing() {
+        let (input, _, monitor, _, _) = make(opens: false)
+
+        input.darkNow()
+
+        #expect(monitor.ignoredUntil == nil)
     }
 
     @Test func inputWhileLightChangesNothing() {
@@ -108,12 +115,16 @@ struct LocalInputControllerTests {
         #expect(!display.isDark)
         #expect(hardware.calls.isEmpty)
         #expect(!monitor.isRunning)
+        #expect(input.hasInputMonitoring && !input.isWatching)
 
+        var changes = 0
+        input.onChange = { changes += 1 }
         monitor.opens = true
         input.darkNow()
 
         #expect(display.isDark)
-        #expect(monitor.isRunning)
+        #expect(monitor.isRunning && input.isWatching)
+        #expect(changes == 1)
     }
 
     @Test func permissionRevokedWhileDarkGoesLightAtOnce() {
@@ -178,6 +189,23 @@ struct InputCoalescerTests {
             coalescer.admit($0.0, at: start.addingTimeInterval($0.1))
         }
         #expect(admitted == [true, true, false, false])
+    }
+
+    @Test func aHoldDropsInputWithoutUsingUpTheNextSecond() {
+        var coalescer = InputCoalescer(interval: 1)
+        let before = coalescer.admit(.pointer, at: start)
+        coalescer.hold(until: start.addingTimeInterval(1), from: start)
+        // The tail of the click at 0.8 is dropped; a deliberate touch at 1.2 still gets through.
+        let admitted = [0.1, 0.8, 1.2, 1.5].map { coalescer.admit(.pointer, at: start.addingTimeInterval($0)) }
+        #expect(before)
+        #expect(admitted == [false, false, true, false])
+    }
+
+    @Test func aClockSetBackwardsDoesNotStretchAHold() {
+        var coalescer = InputCoalescer(interval: 1)
+        coalescer.hold(until: start.addingTimeInterval(1), from: start)
+        let admitted = coalescer.admit(.keyboard, at: start.addingTimeInterval(-3_600))
+        #expect(admitted)
     }
 
     @Test func aClockSetBackwardsDoesNotSilenceInput() {

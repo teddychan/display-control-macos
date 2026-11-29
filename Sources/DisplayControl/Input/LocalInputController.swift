@@ -16,10 +16,11 @@ final class LocalInputController {
     private let access: InputMonitoringAccess
     private let now: () -> Date
     private(set) var hasInputMonitoring = false
-    private var isWatching = false
-    private var wentDarkAt: Date?
+    /// The monitor opened. Granted Input Monitoring with a monitor that failed to open still
+    /// can't light the display, so Dark Now needs this too.
+    private(set) var isWatching = false
 
-    /// Called when `hasInputMonitoring` changes.
+    /// Called when `hasInputMonitoring` or `isWatching` changes.
     var onChange: (() -> Void)?
     /// Called for every event the monitor emits, before acting on it.
     var onInput: ((LocalInputEvent) -> Void)?
@@ -41,6 +42,7 @@ final class LocalInputController {
     /// when it becomes active, when the menu opens, and while Dark.
     func refreshPermission() {
         let granted = access.isGranted
+        let wasWatching = isWatching
         if granted && !isWatching {
             // A monitor that failed to open (before the grant, say) is opened again.
             isWatching = monitor.start { [weak self] in self?.inputHappened($0) }
@@ -50,7 +52,7 @@ final class LocalInputController {
             isWatching = false
         }
         if !granted { display.lightNow() }
-        if granted != hasInputMonitoring {
+        if granted != hasInputMonitoring || isWatching != wasWatching {
             hasInputMonitoring = granted
             onChange?()
         }
@@ -60,16 +62,11 @@ final class LocalInputController {
         refreshPermission()
         guard isWatching else { return }
         display.darkNow()
-        if display.isDark { wentDarkAt = now() }
+        if display.isDark { monitor.ignoreInput(until: now().addingTimeInterval(Self.gracePeriod)) }
     }
 
     private func inputHappened(_ event: LocalInputEvent) {
         onInput?(event)
-        guard display.isDark else { return }
-        if let wentDarkAt {
-            let sinceDark = event.timestamp.timeIntervalSince(wentDarkAt)
-            if sinceDark >= 0 && sinceDark < Self.gracePeriod { return }
-        }
-        display.lightNow()
+        if display.isDark { display.lightNow() }
     }
 }

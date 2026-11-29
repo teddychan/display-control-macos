@@ -82,11 +82,13 @@ stamp_bool SUAutomaticallyUpdate false
 # SwiftPM resource bundles (the kit's and the app's strings) go in Contents/Resources.
 cp -R "$BIN_DIR"/*.bundle "$APP/Contents/Resources/" 2>/dev/null || true
 
-# Sparkle.framework, linked by DragonKitUpdates, so the moved app can load it.
-SPARKLE_FW="$(find "$(pwd)/.build" -type d -name 'Sparkle.framework' -path '*macos*' 2>/dev/null | head -1)"
-if [[ -n "$SPARKLE_FW" ]]; then
-  cp -R "$SPARKLE_FW" "$APP/Contents/Frameworks/"
+# Sparkle.framework, linked by DragonKitUpdates, so the moved app can load it. SwiftPM copies
+# it next to the binary.
+if [[ ! -d "$BIN_DIR/Sparkle.framework" ]]; then
+  echo "error: Sparkle.framework not found in $BIN_DIR" >&2
+  exit 1
 fi
+cp -R "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/"
 
 # Ad-hoc, never with the hardened runtime: an ad-hoc Sparkle.framework has no Team ID and
 # Library Validation would refuse it.

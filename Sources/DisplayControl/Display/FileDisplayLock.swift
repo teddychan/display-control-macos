@@ -16,7 +16,17 @@ final class FileDisplayLock: DisplayLock {
     }
 
     deinit {
-        held.values.forEach { close($0) }
+        held.values.forEach(Self.unlockAndClose)
+    }
+
+    /// Drops the lock, then the file. Closing alone isn't enough: the lock belongs to the open
+    /// file, and a process being spawned shares every open file until its exec closes them,
+    /// close-on-exec or not. A close in that moment would leave the lock held until then. The app
+    /// spawns `netstat` every few seconds (Screen Sharing), so another copy could find the display
+    /// held long after this one let it go.
+    private static func unlockAndClose(_ fd: Int32) {
+        flock(fd, LOCK_UN)
+        close(fd)
     }
 
     /// Named after the release bundle id rather than the running one: the Release and Debug
@@ -74,7 +84,7 @@ final class FileDisplayLock: DisplayLock {
                 return nil
             }
             if Self.isFile(fd, at: path) { return fd }
-            close(fd)
+            Self.unlockAndClose(fd)
         }
         return nil
     }
@@ -100,7 +110,7 @@ final class FileDisplayLock: DisplayLock {
                locked.st_dev == named.st_dev, locked.st_ino == named.st_ino {
                 unlinkat(dir, name, 0)
             }
-            close(fd)
+            Self.unlockAndClose(fd)
         }
         rmdir(folder.path)
     }
@@ -114,8 +124,7 @@ final class FileDisplayLock: DisplayLock {
     }
 
     func release(_ display: DisplayKey) {
-        // Closing the file drops the lock.
         guard let fd = held.removeValue(forKey: display) else { return }
-        close(fd)
+        Self.unlockAndClose(fd)
     }
 }

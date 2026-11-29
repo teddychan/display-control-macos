@@ -4,7 +4,8 @@ import Foundation
 /// and `..`. Uninstall's cleanups list a folder this way so that every step stays relative to the
 /// one folder they opened without following a symlink.
 func entryNames(ofDirectory dir: Int32) -> [String] {
-    let copy = dup(dir)
+    // Not `dup`, which drops close-on-exec: a process spawned meanwhile would keep the copy.
+    let copy = fcntl(dir, F_DUPFD_CLOEXEC, 0)
     guard copy >= 0 else { return [] }
     guard let stream = fdopendir(copy) else {
         close(copy)

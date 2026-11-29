@@ -50,3 +50,8 @@
 "app.general.autoDimHint" = "Solo las pulsaciones de teclas y los toques en el trackpad o el ratón de este Mac encienden la pantalla. Compartir pantalla y la automatización nunca lo hacen.";
 "app.general.goDarkAfter" = "Oscurecer tras";
 "app.general.openPermissions" = "Abrir Permisos";
+"app.firstRun.unavailable.title" = "No se puede vigilar el teclado ni el trackpad";
+"app.firstRun.unavailable.body" = "La Monitorización de entrada está permitida, pero %@ no puede acceder al teclado ni al trackpad en este momento. Lo sigue intentando por su cuenta. Hasta que lo consiga, la atenuación automática seguirá desactivada, para que la pantalla nunca se oscurezca sin forma de iluminarla.";
+"app.firstRun.unavailable.note" = "Si esto no se resuelve, desactiva %@ y vuelve a activarlo en Monitorización de entrada. Solo comprueba que hubo actividad. Nunca lee ni guarda lo que escribes.";
+"app.firstRun.ok" = "Aceptar";
+"app.firstRun.tryAgain" = "Reintentar";

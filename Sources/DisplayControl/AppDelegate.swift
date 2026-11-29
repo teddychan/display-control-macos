@@ -199,18 +199,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
         updatePermissionPoll()
         // Granted and watching: the window closes by itself, and auto-dim is already running.
-        // Granted with a monitor that failed to open keeps it open, so its poll keeps retrying.
+        // Granted with a monitor that failed to open keeps it open, saying so, while it retries.
         if !autoDim.status.needsInputMonitoring && autoDim.status.isWatching { permissionWindow?.close() }
+        permissionWindow?.refreshTitle()
     }
 
     private func showPermissionWindow() {
         let window = PermissionWindowController(rootView: PermissionWindowView(
             appName: AppIdentity.displayName,
             autoDim: autoDim,
-            onNotNow: { [weak self] in self?.permissionWindow?.close() },
-            onOpenSettings: { [weak self] in self?.allowInputMonitoring() }
+            onDismiss: { [weak self] in self?.permissionWindow?.close() },
+            onOpenSettings: { [weak self] in self?.allowInputMonitoring() },
+            onTryAgain: { [weak self] in self?.input.refreshPermission() }
         ))
-        // Not Now, the close button and the grant all settle it, so it never opens again.
+        // Not Now, OK, the close button and the grant all settle it, so it never opens again.
         window.onClose = { [weak self] in
             guard let self else { return }
             firstRun.settle()
@@ -227,14 +229,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.show()
     }
 
+    /// Polls while Dark, so a revoke lights the display, and while Input Monitoring is granted
+    /// but the monitor can't open, so it keeps retrying after the first-run window closes.
     private func updatePermissionPoll() {
-        if display.isDark, permissionPoll == nil {
+        let monitorUnavailable = !autoDim.status.needsInputMonitoring && !autoDim.status.isWatching
+        let polls = display.isDark || monitorUnavailable
+        if polls, permissionPoll == nil {
             let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.input.refreshPermission() }
             }
             RunLoop.main.add(timer, forMode: .common)
             permissionPoll = timer
-        } else if !display.isDark {
+        } else if !polls {
             permissionPoll?.invalidate()
             permissionPoll = nil
         }
@@ -272,7 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func languageChanged() {
         statusItem?.menu = buildMenu()
-        permissionWindow?.languageChanged()
+        permissionWindow?.refreshTitle()
         if settingsControllerCreated {
             settingsController.window?.title = settingsTitle
         }

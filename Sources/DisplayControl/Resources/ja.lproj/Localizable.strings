@@ -50,3 +50,8 @@
 "app.general.autoDimHint" = "この Mac でのキー入力とトラックパッドやマウスの操作だけがディスプレイを点灯します。画面共有や自動操作では点灯しません。";
 "app.general.goDarkAfter" = "暗くなるまで";
 "app.general.openPermissions" = "アクセス権を開く";
+"app.firstRun.unavailable.title" = "キーボードとトラックパッドを監視できません";
+"app.firstRun.unavailable.body" = "入力監視は許可されていますが、%@ は現在キーボードとトラックパッドにアクセスできません。自動的に再試行を続けます。アクセスできるまで自動減光はオフのままなので、明るくする手段がないままディスプレイが暗くなることはありません。";
+"app.firstRun.unavailable.note" = "この状態が続く場合は、入力監視で %@ をオフにしてから再びオンにしてください。入力があったことだけを確認し、入力内容を読み取ったり保存したりすることはありません。";
+"app.firstRun.ok" = "OK";
+"app.firstRun.tryAgain" = "再試行";

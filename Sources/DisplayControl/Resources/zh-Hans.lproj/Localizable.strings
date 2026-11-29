@@ -50,3 +50,8 @@
 "app.general.autoDimHint" = "只有在这台 Mac 上按键或触碰触控板、鼠标才会点亮显示器。屏幕共享和自动化操作永远不会。";
 "app.general.goDarkAfter" = "变暗时间";
 "app.general.openPermissions" = "打开权限";
+"app.firstRun.unavailable.title" = "无法监测键盘和触控板";
+"app.firstRun.unavailable.body" = "输入监控已允许，但 %@ 暂时无法访问你的键盘和触控板。它会自行不断重试。在成功之前，自动变暗会保持关闭，这样显示器绝不会在无法点亮的情况下变暗。";
+"app.firstRun.unavailable.note" = "如果问题仍未解决，请在输入监控中关闭 %@ 再重新打开。它只检查是否有输入，绝不读取或保存你输入的内容。";
+"app.firstRun.ok" = "好";
+"app.firstRun.tryAgain" = "重试";

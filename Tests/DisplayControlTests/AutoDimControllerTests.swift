@@ -325,6 +325,47 @@ struct AutoDimControllerTests {
         #expect(rig.timer.deadline == nil)
     }
 
+    @Test func quitAfterDarkNowPastTheDeadlineStaysLight() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.autoDim.darkNow()
+        rig.advance(minutes: 10)
+
+        rig.autoDim.quit()
+
+        #expect(!rig.display.isDark)
+        #expect(rig.hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func lightNowPastTheDeadlineStaysLightUntilTheNextLocalInput() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.autoDim.darkNow()
+        rig.advance(minutes: 10)
+
+        rig.autoDim.lightNow()
+        rig.advance(minutes: 60)
+        #expect(!rig.display.isDark)
+
+        rig.monitor.send(.keyboard)
+        rig.advance(seconds: 5 * 60 - 1)
+        #expect(!rig.display.isDark)
+        rig.advance(seconds: 1)
+        #expect(rig.display.isDark)
+    }
+
+    @Test func permissionRevokedUnnoticedWhileLightIsCaughtBeforeGoingDark() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.access.isGranted = false
+
+        rig.advance(minutes: 5)
+
+        #expect(!rig.display.isDark)
+        #expect(rig.hardware.calls.isEmpty)
+        #expect(rig.autoDim.status.needsInputMonitoring)
+    }
+
     // MARK: Status
 
     @Test func statusFollowsEveryChangeAndReportsIt() {

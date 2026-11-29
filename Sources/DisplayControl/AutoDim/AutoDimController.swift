@@ -49,6 +49,8 @@ final class AutoDimController {
     /// came without Local input (a display coming back), doesn't go Dark again until the next
     /// Local input.
     @ObservationIgnored private var reachedSinceInput = false
+    /// Quitting: nothing goes Dark again, even when the restore reports a change.
+    @ObservationIgnored private var stopped = false
 
     private(set) var status: AutoDimStatus
 
@@ -101,10 +103,16 @@ final class AutoDimController {
 
     func darkNow() { input.darkNow() }
 
-    func lightNow() { display.lightNow() }
+    /// Stays Light until the next Local input, even when Idle has already reached Dim after
+    /// (Light Now chosen through Screen Sharing, say, which isn't Local input).
+    func lightNow() {
+        reachedSinceInput = true
+        display.lightNow()
+    }
 
-    /// Quit goes Light.
+    /// Quit goes Light, and stays Light until the app exits.
     func quit() {
+        stopped = true
         timer.cancel()
         display.lightNow()
     }
@@ -113,7 +121,9 @@ final class AutoDimController {
         onInput?(event)
         lastInput = now()
         reachedSinceInput = false
-        update()
+        // Nothing the status shows changes on input alone: only move the deadline. A Dark
+        // display reports its own change once it lights.
+        reschedule()
     }
 
     private func watchingChanged() {
@@ -135,7 +145,7 @@ final class AutoDimController {
     }
 
     private var armed: Bool {
-        status.autoDim && input.isWatching && status.canGoDark && !reachedSinceInput
+        !stopped && status.autoDim && input.isWatching && status.canGoDark && !reachedSinceInput
     }
 
     private func reschedule() {
@@ -154,6 +164,10 @@ final class AutoDimController {
 
     private func idleReached() {
         reachedSinceInput = true
+        // Input Monitoring may have been revoked since it was last read: without it nothing
+        // could light the display again.
+        input.refreshPermission()
+        guard input.isWatching else { return }
         display.darkNow()
         // A Dark that failed leaves nothing to report; a Dark that worked already updated.
         if !display.isDark { update() }

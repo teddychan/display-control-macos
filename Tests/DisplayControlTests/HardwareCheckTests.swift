@@ -30,22 +30,25 @@ struct HardwareCheckTests {
             let start = try #require(hardware.readState(of: display))
             log("display \(display.name), start \(describe(start))")
 
-            // Auto-dim drives the same controller through the state machine: a fake clock and a
-            // fake monitor, so only the display is real.
-            let suite = TestSuite()
-            defer { suite.remove() }
-            let clock = FakeClock()
-            let timer = FakeAutoDimTimer(clock: clock)
-            let monitor = FakeInputMonitor()
-            let input = LocalInputController(
-                display: controller, monitor: monitor, access: FakeInputMonitoringAccess(granted: true)
-            )
-            let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
-            settings.dimAfterMinutes = 1
-            let autoDim = AutoDimController(
-                display: controller, input: input, settings: settings, timer: timer, now: { clock.now }
-            )
+            // In `autodim` mode the state machine drives the same controller, with a fake clock
+            // and a fake monitor, so only the display is real. Built only there: `hang` never
+            // reaches the deferred cleanup.
+            var autoDimRig: (suite: TestSuite, autoDim: AutoDimController, monitor: FakeInputMonitor)?
+            defer { autoDimRig?.suite.remove() }
             if mode == "autodim" {
+                let suite = TestSuite()
+                let clock = FakeClock()
+                let timer = FakeAutoDimTimer(clock: clock)
+                let monitor = FakeInputMonitor()
+                let input = LocalInputController(
+                    display: controller, monitor: monitor, access: FakeInputMonitoringAccess(granted: true)
+                )
+                let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
+                settings.dimAfterMinutes = 1
+                let autoDim = AutoDimController(
+                    display: controller, input: input, settings: settings, timer: timer, now: { clock.now }
+                )
+                autoDimRig = (suite, autoDim, monitor)
                 input.refreshPermission()
                 timer.advance(by: 59)
                 try #require(!controller.isDark, "went Dark before Idle reached Dim after")
@@ -80,9 +83,9 @@ struct HardwareCheckTests {
             }
 
             try await Task.sleep(for: .seconds(3))
-            if mode == "autodim" {
-                monitor.send(.keyboard)
-                try #require(!autoDim.status.isDark)
+            if let autoDimRig {
+                autoDimRig.monitor.send(.keyboard)
+                try #require(!autoDimRig.autoDim.status.isDark)
             } else {
                 controller.lightNow()
             }

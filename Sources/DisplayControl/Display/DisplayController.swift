@@ -65,16 +65,22 @@ final class DisplayController {
         } catch {
             savedStateUnread = true
         }
-        readUnpublished = true
+        // The menu follows each read both ways: a state found is Dark until restored, one still
+        // unreadable keeps Dark Now off. Neither lets auto-dim go Dark, so both are told at once,
+        // and a restore that follows reads as Dark to Light, which keeps auto-dim waiting for
+        // Local input. Nothing saved is told only once the Dark Now or Light Now that read it has
+        // finished: told midway, auto-dim could go Dark inside a restore, and the restore would
+        // then put back the state it just saved, a blink (#47).
+        if saved != nil || savedStateUnread {
+            onChange?()
+        } else {
+            readUnpublished = true
+        }
     }
 
-    /// A read happened that the menu hasn't heard yet.
+    /// A read found nothing saved, and the menu hasn't heard yet.
     private var readUnpublished = false
 
-    /// The menu follows each read both ways: a state found is Dark until restored, one still
-    /// unreadable keeps Dark Now off. Told only once the Dark Now or Light Now that read it has
-    /// finished: told midway, auto-dim could go Dark inside a restore, and the restore would then
-    /// put back the state it just saved, a blink (#47).
     private func publishRead() {
         guard readUnpublished else { return }
         readUnpublished = false

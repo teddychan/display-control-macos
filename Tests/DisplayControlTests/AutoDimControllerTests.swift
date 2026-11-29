@@ -128,6 +128,32 @@ struct AutoDimControllerTests {
         #expect(store.saved?.state == Fixtures.studioState)
     }
 
+    @Test func aSavedStateRetryThatRestoresStaysLightUntilLocalInput() {
+        // A crash left the display Dark; its state can't be read at launch, and Idle passes Dim
+        // after before a retry reads and restores it.
+        let saved = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        var darkState = Fixtures.studioState
+        darkState.autoBrightness = false
+        darkState.brightness = 0
+        let hardware = FakeDisplayHardware([(Fixtures.studio, darkState)])
+        let store = MemoryDarkStateStore(saved)
+        store.failLoads = true
+        let rig = make(hardware: hardware, store: store) { $0.dimAfterMinutes = 1 }
+        defer { rig.suite.remove() }
+        var retries: [@MainActor () -> Void] = []
+        rig.display.scheduleRetry = { retries.append($0) }
+        rig.display.lightNow()          // launch
+        rig.advance(minutes: 2)
+        store.failLoads = false
+
+        retries.removeFirst()()
+
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+        #expect(!rig.display.isDark)
+        rig.advance(minutes: 2)
+        #expect(!rig.display.isDark)
+    }
+
     @Test func aDarkNowThatFindsTheDisplayHeldSaysSoWithoutReopeningTheMenu() {
         let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
         let locks = FakeDisplayLocks()

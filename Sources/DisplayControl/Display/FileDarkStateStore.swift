@@ -32,9 +32,11 @@ final class FileDarkStateStore: DarkStateStore {
 
     /// Removes the file, and the folder when nothing else is in it, so a Light display leaves
     /// nothing behind on disk.
-    func clear() {
+    func clear() throws {
         let fileManager = FileManager.default
-        try? fileManager.removeItem(at: file)
+        if fileManager.fileExists(atPath: file.path) {
+            try fileManager.removeItem(at: file)
+        }
         if (try? fileManager.contentsOfDirectory(atPath: folder.path))?.isEmpty == true {
             try? fileManager.removeItem(at: folder)
         }

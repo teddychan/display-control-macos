@@ -240,4 +240,59 @@ struct DisplayControllerTests {
         #expect(!controller.isDark)
         #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
     }
+
+    @Test func aFailedDarkWriteRollsBackToLight() {
+        let (controller, hardware, store) = make()
+        hardware.failingWrite = "gamma"
+        hardware.failOnce = true
+
+        controller.darkNow()
+
+        #expect(!controller.isDark)
+        #expect(store.saved == nil)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func aRestoreThatFailedAtLaunchIsRetriedOnTheNextDisplayChange() {
+        var darkened = Fixtures.studioState
+        darkened.autoBrightness = false
+        darkened.brightness = 0
+        let saved = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        let (controller, hardware, _) = make([(Fixtures.studio, darkened)], saved: saved)
+        hardware.failingWrite = "brightness"
+        controller.lightNow()
+        #expect(controller.isDark)
+
+        hardware.failingWrite = nil
+        controller.displaysChanged()
+
+        #expect(!controller.isDark)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func aSavedStateThatCannotBeDeletedStaysDarkSoTheNextLaunchCannotReapplyIt() {
+        let (controller, hardware, store) = make()
+        controller.darkNow()
+        store.failClears = true
+
+        controller.lightNow()
+
+        // The display is back, but the app still holds the record and retries the delete.
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+        #expect(controller.isDark)
+        store.failClears = false
+        controller.lightNow()
+        #expect(!controller.isDark)
+        #expect(store.saved == nil)
+    }
+
+    @Test func aFailedDarkWhoseRollbackAlsoFailsStaysDarkWithItsSavedState() {
+        let (controller, hardware, store) = make()
+        hardware.failingWrite = "gamma"
+
+        controller.darkNow()
+
+        #expect(controller.isDark)
+        #expect(store.saved?.state == Fixtures.studioState)
+    }
 }

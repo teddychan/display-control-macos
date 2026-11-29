@@ -17,5 +17,5 @@ protocol DisplayHardware: AnyObject {
 protocol DarkStateStore: AnyObject {
     func load() -> SavedDarkState?
     func save(_ state: SavedDarkState) throws
-    func clear()
+    func clear() throws
 }

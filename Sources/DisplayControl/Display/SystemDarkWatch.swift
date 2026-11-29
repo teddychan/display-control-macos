@@ -17,6 +17,7 @@ final class SystemDarkWatch: DarkWatch {
     ]
 
     private var timer: DispatchSourceTimer?
+    private var activity: NSObjectProtocol?
     private var observers: [NSObjectProtocol] = []
 
     func start(_ check: @escaping @MainActor () -> Void) {
@@ -26,6 +27,11 @@ final class SystemDarkWatch: DarkWatch {
         timer.setEventHandler { MainActor.assumeIsolated { check() } }
         timer.resume()
         self.timer = timer
+        // A menu bar app in the background gets App Nap, which would stretch the timer to many
+        // seconds. This keeps it on time without holding off idle system sleep, and leaves
+        // display sleep alone.
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep, reason: "Keeping the Dark display black")
 
         let center = DistributedNotificationCenter.default()
         observers = Self.colorSyncNotifications.map { name in
@@ -38,6 +44,8 @@ final class SystemDarkWatch: DarkWatch {
     func stop() {
         timer?.cancel()
         timer = nil
+        activity.map(ProcessInfo.processInfo.endActivity)
+        activity = nil
         observers.forEach(DistributedNotificationCenter.default().removeObserver)
         observers = []
     }

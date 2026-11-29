@@ -14,3 +14,4 @@
 "app.menu.placeholder" = "Display controls coming soon";
 "app.whatsNew.summary" = "The first build of Display Control.";
 "app.whatsNew.added1" = "A menu bar app with Settings, launch at login and eight languages.";
+"app.settings.windowTitle" = "%@ Settings";

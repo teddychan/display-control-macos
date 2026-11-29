@@ -14,3 +14,4 @@
 "app.menu.placeholder" = "顯示器控制即將推出";
 "app.whatsNew.summary" = "Display Control 的首個版本。";
 "app.whatsNew.added1" = "一款選單列 App，提供設定、登入時啟動和八種語言。";
+"app.settings.windowTitle" = "%@ 設定";

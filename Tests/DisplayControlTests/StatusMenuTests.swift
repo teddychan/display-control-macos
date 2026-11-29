@@ -37,9 +37,11 @@ struct StatusMenuTests {
     @Test func debugBuildDropsOnlyCheckForUpdates() {
         let release = StatusMenu.build(appItems: [], dragon: config(debug: false)).items.map(\.title)
         let debug = StatusMenu.build(appItems: [], dragon: config(debug: true)).items.map(\.title)
-        let dropped = release.filter { !debug.contains($0) }
         // Release: separator, About, Check for Updates…, Settings…, separator, Quit.
-        #expect(dropped.count == 1)
-        #expect(release.firstIndex(of: dropped[0]) == 2)
+        // Debug is the same list without the item at index 2.
+        #expect(release.count == 6)
+        var expected = release
+        if expected.count > 2 { expected.remove(at: 2) }
+        #expect(debug == expected)
     }
 }

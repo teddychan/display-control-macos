@@ -392,4 +392,15 @@ struct DisplayControllerTests {
         #expect(hardware.calls == [.setGamma(Fixtures.studio.key, Self.black)])
         #expect(store.saved == saved)
     }
+
+    @Test func theWatchStopsWhileTheDarkDisplayIsUnplugged() {
+        let (controller, hardware, _, watch) = makeWatched()
+        controller.darkNow()
+
+        hardware.displays = []
+        controller.noteDisplayChange()
+
+        #expect(controller.isDark)
+        #expect(!watch.isRunning)
+    }
 }

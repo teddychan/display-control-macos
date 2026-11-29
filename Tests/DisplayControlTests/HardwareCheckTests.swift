@@ -42,8 +42,12 @@ struct HardwareCheckTests {
             log("DARK at \(timestamp())")
             // The previous run's process quitting makes WindowServer put the ColorSync table back
             // a moment later (#26); give the watch time to undo that before reading.
-            _ = try await waitForBlack(display, hardware: hardware, within: .seconds(1))
-            let dark = try #require(hardware.readState(of: display))
+            var dark = try #require(hardware.readState(of: display))
+            let readUntil = ContinuousClock.now + .seconds(1)
+            while !dark.gamma.isZeroed, ContinuousClock.now < readUntil {
+                try await Task.sleep(for: .milliseconds(10))
+                dark = try #require(hardware.readState(of: display))
+            }
             log("dark state \(describe(dark))")
             try #require(dark.brightness < 0.01)
             try #require(dark.autoBrightness != true)

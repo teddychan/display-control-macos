@@ -8,6 +8,7 @@
 "app.general.showInMenuBar" = "在選單列中顯示";
 "app.general.showInMenuBarHint" = "隱藏選單列圖像。若啟動時已隱藏，將自動打開設定以便重新開啟。";
 "app.general.languageSection" = "語言";
+"app.general.languageHint" = "選擇 Display Control 使用的語言。「自動」會跟隨 Mac 的設定。";
 "app.uninstall.item.app" = "App 及其登入項目";
 "app.uninstall.item.settings" = "所有設定";
 "app.menu.placeholder" = "顯示器控制即將推出";

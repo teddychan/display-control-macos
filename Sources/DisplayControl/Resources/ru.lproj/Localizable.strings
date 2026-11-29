@@ -8,6 +8,7 @@
 "app.general.showInMenuBar" = "Показывать в строке меню";
 "app.general.showInMenuBarHint" = "Скрыть значок в строке меню. Если при запуске он скрыт, настройки откроются автоматически, чтобы его можно было снова включить.";
 "app.general.languageSection" = "Язык";
+"app.general.languageHint" = "Выберите язык Display Control. «Автоматически» следует настройкам Mac.";
 "app.uninstall.item.app" = "Приложение и его объект входа";
 "app.uninstall.item.settings" = "Все настройки";
 "app.menu.placeholder" = "Управление дисплеем появится позже";

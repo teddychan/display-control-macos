@@ -8,6 +8,7 @@
 "app.general.showInMenuBar" = "Afficher dans la barre des menus";
 "app.general.showInMenuBarHint" = "Masque l'icône de la barre des menus. Si elle est masquée au lancement, les Réglages s'ouvrent automatiquement pour la réactiver.";
 "app.general.languageSection" = "Langue";
+"app.general.languageHint" = "Choisissez la langue de Display Control. Automatique suit celle de votre Mac.";
 "app.uninstall.item.app" = "L'app et son élément d'ouverture";
 "app.uninstall.item.settings" = "Tous les réglages";
 "app.menu.placeholder" = "Commandes d'écran bientôt disponibles";

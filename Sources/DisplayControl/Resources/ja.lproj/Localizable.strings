@@ -8,6 +8,7 @@
 "app.general.showInMenuBar" = "メニューバーに表示";
 "app.general.showInMenuBarHint" = "メニューバーのアイコンを非表示にします。起動時に非表示の場合は、再度オンにできるよう設定が自動的に開きます。";
 "app.general.languageSection" = "言語";
+"app.general.languageHint" = "Display Control で使う言語を選びます。「自動」は Mac の設定に従います。";
 "app.uninstall.item.app" = "アプリとログイン項目";
 "app.uninstall.item.settings" = "すべての設定";
 "app.menu.placeholder" = "ディスプレイ操作は近日対応";

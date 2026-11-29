@@ -94,12 +94,22 @@ cp -R "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/"
 # Library Validation would refuse it.
 codesign --force --deep --sign - "$APP" >/dev/null
 
-# Quit the running Debug copy, found by its bundle id so a release copy is never touched.
-for ASN in $(lsappinfo find bundleid="$DEBUG_BUNDLE_ID" | grep -oE 'ASN:0x[0-9a-f]+-0x[0-9a-f]+-' || true); do
-  PID="$(lsappinfo info -only pid "$ASN" | grep -oE '[0-9]+$' || true)"
-  if [[ -n "$PID" ]]; then kill "$PID" 2>/dev/null || true; fi
-done
-sleep 1
+# Quit the running Debug copy, selected by its exact bundle id so a release copy is never
+# touched, and wait for it to exit before its bundle is replaced.
+swift - "$DEBUG_BUNDLE_ID" <<'SWIFT'
+import AppKit
+
+let running = NSRunningApplication.runningApplications(withBundleIdentifier: CommandLine.arguments[1])
+for app in running { app.terminate() }
+let deadline = Date().addingTimeInterval(5)
+while running.contains(where: { !$0.isTerminated }) && Date() < deadline {
+    RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+}
+guard running.allSatisfy({ $0.isTerminated }) else {
+    fputs("error: the previous Debug app did not quit; leaving its bundle in place\n", stderr)
+    exit(1)
+}
+SWIFT
 
 rm -rf "$INSTALLED"
 ditto "$APP" "$INSTALLED"

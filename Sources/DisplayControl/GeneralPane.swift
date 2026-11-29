@@ -25,6 +25,7 @@ private struct GeneralPaneView: View {
             }
             DragonSection(LocalizedStringKey(L("app.general.languageSection"))) {
                 LanguagePicker()
+                    .dragonAnnotation(LocalizedStringKey(L("app.general.languageHint")))
             }
             // The Display and Auto-dim sections go here, below Language.
         }

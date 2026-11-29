@@ -8,6 +8,7 @@
 "app.general.showInMenuBar" = "Show in menu bar";
 "app.general.showInMenuBarHint" = "Hide the menu bar icon. If it's hidden at launch, Settings opens automatically so you can turn it back on.";
 "app.general.languageSection" = "Language";
+"app.general.languageHint" = "Choose the language Display Control uses. Automatic follows your Mac.";
 "app.uninstall.item.app" = "The app and its login item";
 "app.uninstall.item.settings" = "All settings";
 "app.menu.placeholder" = "Display controls coming soon";

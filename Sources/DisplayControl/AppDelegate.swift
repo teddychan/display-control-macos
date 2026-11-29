@@ -88,17 +88,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Opening the app again (Finder, Spotlight) while it runs shows Settings, so a hidden menu
+    /// bar icon never leaves the user without a way in.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
     private func buildMenu() -> NSMenu {
         StatusMenu.build(
             appItems: StatusMenu.placeholderItems(),
-            dragon: DragonAppMenu.Config(
+            dragon: StatusMenu.dragonConfig(
                 appName: AppIdentity.displayName,
+                isDebugBuild: DragonAbout.isDebugBuild(),
                 onAbout: { [weak self] in self?.openAbout() },
                 onSettings: { [weak self] in self?.openSettings() },
-                // nil drops the item in Debug: no route to the production feed at all.
-                onCheckForUpdates: DragonAbout.isDebugBuild()
-                    ? nil
-                    : { [weak self] in self?.checkForUpdates() }
+                onCheckForUpdates: { [weak self] in self?.checkForUpdates() }
             )
         )
     }
@@ -130,7 +135,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func relaunch() {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
+        // Quit only once the new copy has launched, so a failed relaunch leaves the app running.
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            guard error == nil else { return }
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }

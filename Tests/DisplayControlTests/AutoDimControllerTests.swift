@@ -79,6 +79,26 @@ struct AutoDimControllerTests {
         )
     }
 
+    // MARK: An unreadable saved state (#48)
+
+    @Test func anUnreadableSavedStatePausesAutoDimUntilItIsRead() {
+        let store = MemoryDarkStateStore()
+        store.failLoads = true
+        let rig = make(store: store)
+        defer { rig.suite.remove() }
+
+        #expect(rig.autoDim.status.savedStateUnreadable)
+        #expect(!rig.autoDim.status.autoDimEnabled)
+        #expect(!rig.autoDim.status.darkNowEnabled)
+
+        store.failLoads = false
+        rig.display.lightNow()
+
+        #expect(!rig.autoDim.status.savedStateUnreadable)
+        #expect(rig.autoDim.status.autoDimEnabled)
+        #expect(rig.autoDim.status.darkNowEnabled)
+    }
+
     // MARK: Two running copies (#32)
 
     @Test func twoCopiesReachingDimAfterTogetherDarkenTheDisplayOnce() {

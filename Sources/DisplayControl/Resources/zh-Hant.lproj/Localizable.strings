@@ -34,6 +34,7 @@
 "app.menu.dimAfter" = "變暗時間";
 "app.whatsNew.added4" = "自動變暗會在閒置達到你在選單中選擇的分鐘數（1 到 60）後讓顯示器變暗。";
 "app.menu.state.monitorUnavailable" = "暫時無法監測鍵盤和觸控板";
+"app.menu.state.savedStateUnreadable" = "%@ 無法讀取為還原此顯示器而儲存的設定，會繼續嘗試。";
 "app.menu.state.waitingForInput" = "觸碰按鍵、觸控式軌跡板或滑鼠後重新開始計時";
 "app.firstRun.title" = "允許輸入監控";
 "app.firstRun.body" = "%1$@ 會在無人使用 Mac 時讓你的 %2$@ 變暗。為了在你回來的那一刻點亮它，它需要留意你的按鍵和觸控式軌跡板觸碰。";

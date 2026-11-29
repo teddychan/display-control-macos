@@ -157,6 +157,38 @@ struct StatusMenuTests {
         #expect(subtitles(items) == ["Can't watch the keyboard and trackpad right now"])
     }
 
+    @Test func anUnreadableSavedStateSaysAutoDimIsPausedAndWhy() {
+        LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
+        var state = light
+        state.status.savedStateUnreadable = true
+        state.status.canGoDark = false
+        let items = appItems(state)
+
+        #expect(shown(items) == [
+            "Auto-dim is paused (off)", "---", "Auto-dim (off)", "Dark Now (off)", "Light Now (off)", "Dim After",
+        ])
+        #expect(subtitles(items) == [
+            "Display Control can't read the settings it saved to restore this display. It keeps trying.",
+        ])
+        #expect(items.first { $0.title == "Auto-dim" }?.state == .on)
+        #expect(items.last?.submenu?.items.allSatisfy(\.isEnabled) == true)
+    }
+
+    @Test func anOpenMenuReturnsToItsUsualTextOnceTheSavedStateIsRead() {
+        LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
+        let menu = StatusMenu.build(appItems: appItems(light), dragon: config())
+        var unreadable = light
+        unreadable.status.savedStateUnreadable = true
+        unreadable.status.canGoDark = false
+
+        StatusMenu.apply(unreadable, to: menu)
+        #expect(Array(shown(menu.items).prefix(1)) == ["Auto-dim is paused (off)"])
+
+        StatusMenu.apply(light, to: menu)
+        #expect(Array(shown(menu.items).prefix(3)) == ["Studio Display is light (off)", "---", "Auto-dim"])
+        #expect(subtitles(menu.items) == ["Goes dark after 5 minutes idle"])
+    }
+
     @Test func allowInputMonitoringRunsItsAction() {
         var ran = 0
         var state = light
@@ -287,12 +319,22 @@ struct StatusMenuTests {
     @Test func iconGlyphPrecedenceAcrossAllStates() {
         for dark in [false, true] {
             for autoDim in [false, true] {
-                for needs in [false, true] {
-                    let expected: StatusIcon.Glyph = needs ? .needsInputMonitoring : dark ? .dark : autoDim ? .light : .autoDimOff
-                    #expect(StatusIcon.glyph(dark: dark, autoDim: autoDim, needsInputMonitoring: needs) == expected)
+                for blocked in [false, true] {
+                    let expected: StatusIcon.Glyph = blocked ? .blocked : dark ? .dark : autoDim ? .light : .autoDimOff
+                    #expect(StatusIcon.glyph(dark: dark, autoDim: autoDim, blocked: blocked) == expected)
                 }
             }
         }
+    }
+
+    @Test func missingInputMonitoringAndAnUnreadableSavedStateBothBlockAutoDim() {
+        var status = light.status
+        #expect(!status.isBlocked)
+        status.needsInputMonitoring = true
+        #expect(status.isBlocked)
+        status.needsInputMonitoring = false
+        status.savedStateUnreadable = true
+        #expect(status.isBlocked)
     }
 
     @Test func autoDimOffIconIsAnOutlineWithADiagonalSlash() {
@@ -315,9 +357,9 @@ struct StatusMenuTests {
         #expect(screenCenterAlpha(darkIcon) > 0.9)
     }
 
-    @Test func missingInputMonitoringShowsAnExclamationInAnOutlineEvenWhileDark() {
+    @Test func blockedShowsAnExclamationInAnOutlineEvenWhileDark() {
         for dark in [false, true] {
-            let icon = StatusIcon.image(dark: dark, needsInputMonitoring: true)
+            let icon = StatusIcon.image(dark: dark, blocked: true)
             #expect(icon.isTemplate)
             // The "!" bar runs down the middle; beside it the screen is empty.
             #expect(alpha(icon, x: 9, fromTop: 5) > 0.9)

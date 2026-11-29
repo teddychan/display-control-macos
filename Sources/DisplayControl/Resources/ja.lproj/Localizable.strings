@@ -34,6 +34,7 @@
 "app.menu.dimAfter" = "減光までの時間";
 "app.whatsNew.added4" = "自動減光は、メニューで選んだ時間（1〜60分）操作がないとディスプレイを暗くします。";
 "app.menu.state.monitorUnavailable" = "現在キーボードとトラックパッドを監視できません";
+"app.menu.state.savedStateUnreadable" = "%@ は、このディスプレイを元に戻すために保存した設定を読み込めません。読み込みを試し続けます。";
 "app.menu.state.waitingForInput" = "キー、トラックパッド、マウスのいずれかに触れるとカウントを再開します";
 "app.firstRun.title" = "入力監視を許可";
 "app.firstRun.body" = "%1$@ は、Mac の前に誰もいないときに %2$@ を暗くします。戻ってきた瞬間に明るくするには、キー操作やトラックパッドへのタッチに気づく必要があります。";

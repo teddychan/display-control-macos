@@ -94,6 +94,7 @@ struct DisplayLockTests {
         let saved = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
         let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
         let locks = FakeDisplayLocks()
+        locks.states[Fixtures.studio.key] = saved
         let other = FakeDisplayLock(locks)
         _ = other.acquire(Fixtures.studio.key)
         let relaunched = copy(hardware, locks, saved: saved)
@@ -108,6 +109,38 @@ struct DisplayLockTests {
         relaunched.controller.lightNow()
         #expect(!relaunched.controller.isDark)
         #expect(relaunched.lock.held.isEmpty)
+        #expect(locks.states.isEmpty)
+    }
+
+    @Test func aCopyTakingOverFromOneThatCrashedWhileDarkSavesTheRealPreDarkState() {
+        // Release went Dark and crashed: macOS put the gamma back, but brightness is still 0 and
+        // auto-brightness off. Its own saved state sits in its own folder, out of Debug's sight.
+        let original = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        var crashed = Fixtures.studioState
+        crashed.autoBrightness = false
+        crashed.brightness = 0
+        let hardware = FakeDisplayHardware([(Fixtures.studio, crashed)])
+        let locks = FakeDisplayLocks()
+        locks.states[Fixtures.studio.key] = original
+        let debug = copy(hardware, locks)
+
+        debug.controller.darkNow()
+
+        #expect(debug.store.saved == original)
+        debug.controller.lightNow()
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+        #expect(locks.states.isEmpty)
+
+        // Release relaunches with its stale saved state: Debug already restored it, so Release
+        // writes nothing over what the user has set since.
+        hardware.states[Fixtures.studio.key]?.brightness = 0.8
+        hardware.clearCalls()
+        let release = copy(hardware, locks, saved: original)
+        release.controller.lightNow()
+
+        #expect(hardware.calls.isEmpty)
+        #expect(!release.controller.isDark)
+        #expect(release.store.saved == nil)
     }
 }
 
@@ -133,6 +166,24 @@ struct FileDisplayLockTests {
 
         release.release(key)
         #expect(debug.acquire(key))
+    }
+
+    @Test func theSavedStateStaysWithTheDisplayUntilCleared() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let saved = SavedDarkState(display: key, name: "Studio Display", state: Fixtures.studioState)
+        var crashed: FileDisplayLock? = FileDisplayLock(folder: folder)
+        #expect(crashed?.acquire(key) == true)
+        try crashed?.save(saved)
+        crashed = nil
+
+        let next = FileDisplayLock(folder: folder)
+        #expect(next.savedState(of: key) == nil)
+        #expect(next.acquire(key))
+        #expect(next.savedState(of: key) == saved)
+
+        try next.clearSavedState(of: key)
+        #expect(next.savedState(of: key) == nil)
+        #expect(throws: (any Error).self) { try FileDisplayLock(folder: folder).save(saved) }
     }
 
     @Test func aCopyThatGoesAwayLetsTheDisplayGo() {

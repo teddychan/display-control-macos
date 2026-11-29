@@ -44,4 +44,11 @@ protocol DisplayLock: AnyObject {
     func acquire(_ display: DisplayKey) -> Bool
     /// Lets the display go. Does nothing when this copy doesn't hold it.
     func release(_ display: DisplayKey)
+    /// The pre-dark state kept with a display this copy holds, whichever copy saved it. Found
+    /// right after taking the display, it was left by a copy that died while Dark, maybe under
+    /// the other bundle id.
+    func savedState(of display: DisplayKey) -> SavedDarkState?
+    /// Each throws when this copy doesn't hold the display.
+    func save(_ state: SavedDarkState) throws
+    func clearSavedState(of display: DisplayKey) throws
 }

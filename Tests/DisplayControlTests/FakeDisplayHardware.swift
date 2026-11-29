@@ -88,6 +88,8 @@ final class FakeDarkWatch: DarkWatch {
 /// `FakeDisplayLock` from one shared `FakeDisplayLocks`.
 final class FakeDisplayLocks {
     var owners: [DisplayKey: ObjectIdentifier] = [:]
+    /// What each display's lock file holds, kept when its owner goes away.
+    var states: [DisplayKey: SavedDarkState] = [:]
 }
 
 final class FakeDisplayLock: DisplayLock {
@@ -105,6 +107,20 @@ final class FakeDisplayLock: DisplayLock {
 
     func release(_ display: DisplayKey) {
         if all.owners[display] == ObjectIdentifier(self) { all.owners[display] = nil }
+    }
+
+    func savedState(of display: DisplayKey) -> SavedDarkState? {
+        held.contains(display) ? all.states[display] : nil
+    }
+
+    func save(_ state: SavedDarkState) throws {
+        guard held.contains(state.display) else { throw POSIXError(.ENOLCK) }
+        all.states[state.display] = state
+    }
+
+    func clearSavedState(of display: DisplayKey) throws {
+        guard held.contains(display) else { throw POSIXError(.ENOLCK) }
+        all.states[display] = nil
     }
 }
 

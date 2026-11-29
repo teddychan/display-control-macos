@@ -145,6 +145,21 @@ struct LocalInputControllerTests {
         #expect(changes == 1)
     }
 
+    /// The Light a revoke causes reports a display change; whoever reads the input then must
+    /// already see the revoke, not a granted permission with a monitor that failed to open.
+    @Test func theLightARevokeCausesAlreadySeesTheRevoke() {
+        let (input, display, _, access, _) = make()
+        input.darkNow()
+        var seenWhileLighting: [(granted: Bool, watching: Bool)] = []
+        display.onChange = { seenWhileLighting.append((input.hasInputMonitoring, input.isWatching)) }
+
+        access.isGranted = false
+        input.refreshPermission()
+
+        #expect(!seenWhileLighting.isEmpty)
+        #expect(seenWhileLighting.allSatisfy { !$0.granted && !$0.watching })
+    }
+
     @Test func grantingPermissionLaterStartsTheMonitorWithoutARelaunch() {
         let (input, display, monitor, access, _) = make(granted: false)
         var changes = 0

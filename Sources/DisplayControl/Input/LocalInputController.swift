@@ -59,11 +59,11 @@ final class LocalInputController {
             monitor.stop()
             isWatching = false
         }
+        let changed = granted != hasInputMonitoring || isWatching != wasWatching
+        // Before the Light, so its display change already reads the revoke.
+        hasInputMonitoring = granted
         if !granted { display.lightNow() }
-        if granted != hasInputMonitoring || isWatching != wasWatching {
-            hasInputMonitoring = granted
-            onChange?()
-        }
+        if changed { onChange?() }
     }
 
     func darkNow() {

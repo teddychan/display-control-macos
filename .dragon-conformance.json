@@ -1,0 +1,12 @@
+{
+  "app": "Display Control",
+  "sources": ["Sources"],
+  "strings": ["Sources/**/*.lproj/Localizable.strings"],
+  "pin": {
+    "file": "Package.swift",
+    "pattern": "dragon-kit\\.git\", from: \"([0-9.]+)\""
+  },
+  "paneOrder": { "file": "Sources/DisplayControl/SettingsPanes.swift" },
+  "traits": ["sparkle"],
+  "exceptions": []
+}

@@ -1,0 +1,15 @@
+/* Display Control app strings. Kit strings (menu, shared panes) live in DragonKit. */
+
+"app.pane.general" = "General";
+"app.general.startup" = "Startup";
+"app.general.launchAtLogin" = "Launch at login";
+"app.general.launchAtLoginHint" = "Start Display Control automatically when you log in.";
+"app.general.menuBar" = "Menu Bar";
+"app.general.showInMenuBar" = "Show in menu bar";
+"app.general.showInMenuBarHint" = "Hide the menu bar icon. If it's hidden at launch, Settings opens automatically so you can turn it back on.";
+"app.general.languageSection" = "Language";
+"app.uninstall.item.app" = "The app and its login item";
+"app.uninstall.item.settings" = "All settings";
+"app.menu.placeholder" = "Display controls coming soon";
+"app.whatsNew.summary" = "The first build of Display Control.";
+"app.whatsNew.added1" = "A menu bar app with Settings, launch at login and eight languages.";

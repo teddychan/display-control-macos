@@ -1,0 +1,15 @@
+/* Display Control app strings. Kit strings (menu, shared panes) live in DragonKit. */
+
+"app.pane.general" = "一般";
+"app.general.startup" = "起動";
+"app.general.launchAtLogin" = "ログイン時に起動";
+"app.general.launchAtLoginHint" = "ログイン時に Display Control を自動的に起動します。";
+"app.general.menuBar" = "メニューバー";
+"app.general.showInMenuBar" = "メニューバーに表示";
+"app.general.showInMenuBarHint" = "メニューバーのアイコンを非表示にします。起動時に非表示の場合は、再度オンにできるよう設定が自動的に開きます。";
+"app.general.languageSection" = "言語";
+"app.uninstall.item.app" = "アプリとログイン項目";
+"app.uninstall.item.settings" = "すべての設定";
+"app.menu.placeholder" = "ディスプレイ操作は近日対応";
+"app.whatsNew.summary" = "Display Control の最初のビルドです。";
+"app.whatsNew.added1" = "設定、ログイン時の起動、8 つの言語に対応したメニューバーアプリです。";

@@ -1,0 +1,15 @@
+/* Display Control app strings. Kit strings (menu, shared panes) live in DragonKit. */
+
+"app.pane.general" = "Général";
+"app.general.startup" = "Démarrage";
+"app.general.launchAtLogin" = "Ouvrir à la connexion";
+"app.general.launchAtLoginHint" = "Lance Display Control automatiquement à votre connexion.";
+"app.general.menuBar" = "Barre des menus";
+"app.general.showInMenuBar" = "Afficher dans la barre des menus";
+"app.general.showInMenuBarHint" = "Masque l'icône de la barre des menus. Si elle est masquée au lancement, les Réglages s'ouvrent automatiquement pour la réactiver.";
+"app.general.languageSection" = "Langue";
+"app.uninstall.item.app" = "L'app et son élément d'ouverture";
+"app.uninstall.item.settings" = "Tous les réglages";
+"app.menu.placeholder" = "Commandes d'écran bientôt disponibles";
+"app.whatsNew.summary" = "La première version de Display Control.";
+"app.whatsNew.added1" = "Une app de la barre des menus avec des Réglages, l'ouverture à la connexion et huit langues.";

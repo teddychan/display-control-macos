@@ -27,3 +27,10 @@
 "app.permission.inputMonitoring.title" = "입력 모니터링";
 "app.permission.inputMonitoring.detail" = "키를 누르거나 트랙패드나 마우스를 건드리면 앱이 디스플레이를 다시 밝힐 수 있게 합니다. 입력이 있었는지만 확인하며, 입력한 내용은 절대 읽거나 저장하지 않습니다.";
 "app.whatsNew.added3" = "Mac에서 키를 누르거나 트랙패드나 마우스를 건드리면 디스플레이가 다시 밝아집니다.";
+"app.menu.autoDim" = "자동 어둡게";
+"app.menu.state.autoDimOff" = "자동 어둡게가 꺼져 있음";
+"app.menu.state.darkDetail" = "키나 트랙패드를 건드리면 밝아집니다";
+"app.menu.dimAfter" = "어둡게 할 시간";
+"app.whatsNew.added4" = "자동 어둡게는 메뉴에서 고른 시간(1~60분) 동안 입력이 없으면 디스플레이를 어둡게 합니다.";
+"app.menu.state.monitorUnavailable" = "지금은 키보드와 트랙패드를 감시할 수 없음";
+"app.menu.state.waitingForInput" = "키나 트랙패드를 건드리면 다시 카운트합니다";

@@ -27,3 +27,10 @@
 "app.permission.inputMonitoring.title" = "輸入監控";
 "app.permission.inputMonitoring.detail" = "讓 App 在你按下按鍵或觸碰觸控式軌跡板、滑鼠時點亮顯示器。它只檢查是否有輸入，絕不讀取或保存你輸入的內容。";
 "app.whatsNew.added3" = "在 Mac 上按下按鍵或觸碰觸控式軌跡板、滑鼠即可重新點亮顯示器。";
+"app.menu.autoDim" = "自動變暗";
+"app.menu.state.autoDimOff" = "自動變暗已關閉";
+"app.menu.state.darkDetail" = "觸碰按鍵或觸控板即可點亮";
+"app.menu.dimAfter" = "變暗時間";
+"app.whatsNew.added4" = "自動變暗會在閒置達到你在選單中選擇的分鐘數（1 到 60）後讓顯示器變暗。";
+"app.menu.state.monitorUnavailable" = "暫時無法監測鍵盤和觸控板";
+"app.menu.state.waitingForInput" = "觸碰按鍵或觸控板後重新開始計時";

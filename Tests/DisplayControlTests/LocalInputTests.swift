@@ -25,6 +25,8 @@ final class FakeInputMonitor: LocalInputMonitoring {
 
     func stop() { onInput = nil }
 
+    var lastActivity: TimeInterval?
+
     private(set) var ignoredUntil: Date?
     func ignoreInput(until date: Date) { ignoredUntil = date }
 

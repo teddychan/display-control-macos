@@ -20,6 +20,10 @@ final class LocalInputController {
     /// can't light the display, so Dark Now needs this too.
     private(set) var isWatching = false
 
+    /// When the latest Local input arrived, on the monotonic uptime clock, including input
+    /// coalesced away before `onInput`.
+    var lastActivity: TimeInterval? { monitor.lastActivity }
+
     /// Called when `hasInputMonitoring` or `isWatching` changes.
     var onChange: (() -> Void)?
     /// Called for every event the monitor emits, before acting on it.

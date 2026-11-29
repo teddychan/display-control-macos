@@ -57,10 +57,11 @@ final class FileDisplayLock: DisplayLock {
     ///
     /// Uninstall may remove the file between the open and the lock, and a lock on a removed file
     /// guards nothing: the next copy creates a new file of the same name. So the lock counts only
-    /// while the path still names the locked file; otherwise it starts over with a new file.
+    /// while the path still names the locked file; otherwise it starts over with a new file, a
+    /// few times at most, so a path that never checks out can't hang the app.
     private func lockedFile(_ display: DisplayKey) -> Int32? {
         let path = path(for: display)
-        while true {
+        for _ in 0..<3 {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // No symlinks: the path must name the locked file itself, or the check below never passes.
             let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o600)
@@ -75,6 +76,7 @@ final class FileDisplayLock: DisplayLock {
             if Self.isFile(fd, at: path) { return fd }
             close(fd)
         }
+        return nil
     }
 
     /// Removes every lock file no running copy holds, then the folder once it is empty. Uninstall
@@ -83,6 +85,9 @@ final class FileDisplayLock: DisplayLock {
     /// Each file is removed while locked, so a copy that opened it a moment earlier finds the
     /// path gone once it gets the lock, and starts over with a new file (`lockedFile`).
     func removeUnheldFiles() {
+        // Only a real folder: through a symlink this would remove someone else's `.lock` files.
+        let type = (try? FileManager.default.attributesOfItem(atPath: folder.path))?[.type] as? FileAttributeType
+        guard type == .typeDirectory else { return }
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         for name in files where name.hasSuffix(".lock") {
             let path = folder.appending(path: name).path

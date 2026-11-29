@@ -329,6 +329,21 @@ struct FileDisplayLockTests {
         #expect(!lock.acquire(key))
     }
 
+    @Test func uninstallNeverFollowsASymlinkedLocksFolder() throws {
+        let elsewhere = folder.appending(path: "elsewhere", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        let unrelated = elsewhere.appending(path: "unrelated.lock")
+        FileManager.default.createFile(atPath: unrelated.path, contents: nil)
+        let link = folder.appending(path: "locks", directoryHint: .isDirectory)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: elsewhere)
+
+        FileDisplayLock(folder: link).removeUnheldFiles()
+
+        #expect(FileManager.default.fileExists(atPath: unrelated.path))
+        #expect(FileManager.default.fileExists(atPath: link.path))
+    }
+
     @Test func aCrashedOwnerInAnotherProcessNeverBlocks() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let holder = FileDisplayLock(folder: folder)

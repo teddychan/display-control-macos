@@ -16,8 +16,31 @@ final class FileDarkStateStore: DarkStateStore {
 
     /// `~/Library/Application Support/<bundle id>`, so the Debug build keeps its own.
     static func appDefault() -> FileDarkStateStore {
-        FileDarkStateStore(folder: URL.applicationSupportDirectory
-            .appending(path: AppIdentity.bundleID, directoryHint: .isDirectory))
+        FileDarkStateStore(folder: folder(in: URL.applicationSupportDirectory, bundleID: AppIdentity.bundleID))
+    }
+
+    static func folder(in applicationSupport: URL, bundleID: String) -> URL {
+        applicationSupport.appending(path: bundleID, directoryHint: .isDirectory)
+    }
+
+    /// Uninstall removes the folder, but only once nothing is saved in it: Quit restores the
+    /// display first, and a state it could not restore, or can't read, stays for the next launch.
+    /// Light's `clear()` already removes an empty folder; this also takes whatever else was left
+    /// in it. Everything runs relative to the folder opened once without following a symlink,
+    /// and anything but plain files (a subfolder) keeps the folder.
+    func removeFolderIfNothingSaved() {
+        do {
+            guard try load() == nil else { return }
+        } catch {
+            return
+        }
+        let dir = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard dir >= 0 else { return }
+        defer { close(dir) }
+        for name in entryNames(ofDirectory: dir) {
+            unlinkat(dir, name, 0)
+        }
+        rmdir(folder.path)
     }
 
     func load() throws -> SavedDarkState? {

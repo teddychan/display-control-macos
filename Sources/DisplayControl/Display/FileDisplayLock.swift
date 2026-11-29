@@ -62,7 +62,8 @@ final class FileDisplayLock: DisplayLock {
         let path = path(for: display)
         while true {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+            // No symlinks: the path must name the locked file itself, or the check below never passes.
+            let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o600)
             guard fd >= 0 else { return nil }
             afterOpen?()
             guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {

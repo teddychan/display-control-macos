@@ -295,4 +295,18 @@ struct DisplayControllerTests {
         #expect(controller.isDark)
         #expect(store.saved?.state == Fixtures.studioState)
     }
+
+    @Test func aSecondCopyLeavesTheRunningCopysSavedStateAlone() {
+        let saved = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let store = MemoryDarkStateStore(saved)
+        let controller = DisplayController(hardware: hardware, store: store, adoptSavedState: false)
+
+        controller.lightNow()        // launch
+        controller.displaysChanged()
+
+        #expect(!controller.isDark)
+        #expect(hardware.calls.isEmpty)
+        #expect(store.saved == saved)
+    }
 }

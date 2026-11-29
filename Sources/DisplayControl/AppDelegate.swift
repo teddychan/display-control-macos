@@ -11,7 +11,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let updater = DragonUpdater()
     private var statusItem: NSStatusItem?
     private let selection = SettingsSelection()
-    private let display = DisplayController(hardware: SystemDisplayHardware(), store: FileDarkStateStore.appDefault())
+    private lazy var display = DisplayController(
+        hardware: SystemDisplayHardware(),
+        store: FileDarkStateStore.appDefault(),
+        adoptSavedState: LaunchPolicy.adoptsSavedDisplayState(
+            runningCopies: NSRunningApplication.runningApplications(withBundleIdentifier: AppIdentity.bundleID)
+                .map(\.processIdentifier),
+            currentPID: ProcessInfo.processInfo.processIdentifier
+        )
+    )
     private var pendingDisplayChange: DispatchWorkItem?
 
     private var appVersion: String {
@@ -69,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // First, before anything else: a state saved by a run that crashed or was killed while
         // Dark is restored now. macOS reset the gamma when that process died, but not the
-        // brightness or auto-brightness.
+        // brightness or auto-brightness. Skipped when another copy is running: the state is its.
         display.lightNow()
 
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle

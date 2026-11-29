@@ -11,7 +11,13 @@
 "app.general.languageHint" = "選擇 Display Control 使用的語言。「自動」會跟隨 Mac 的設定。";
 "app.uninstall.item.app" = "App 及其登入項目";
 "app.uninstall.item.settings" = "所有設定";
-"app.menu.placeholder" = "顯示器控制即將推出";
+"app.menu.state.light" = "%@ 已點亮";
+"app.menu.state.dark" = "%@ 已變暗";
+"app.menu.state.noDisplay" = "沒有可調暗的顯示器";
+"app.menu.darkNow" = "立即變暗";
+"app.menu.lightNow" = "立即點亮";
+"app.display.unnamed" = "顯示器";
 "app.whatsNew.summary" = "Display Control 的首個版本。";
 "app.whatsNew.added1" = "一款選單列 App，提供設定、登入時啟動和八種語言。";
+"app.whatsNew.added2" = "選單中的「立即變暗」和「立即點亮」可讓顯示器全黑，並恢復原樣。";
 "app.settings.windowTitle" = "%@ 設定";

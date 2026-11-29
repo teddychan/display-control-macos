@@ -11,7 +11,13 @@
 "app.general.languageHint" = "Выберите язык Display Control. «Автоматически» следует настройкам Mac.";
 "app.uninstall.item.app" = "Приложение и его объект входа";
 "app.uninstall.item.settings" = "Все настройки";
-"app.menu.placeholder" = "Управление дисплеем появится позже";
+"app.menu.state.light" = "%@: обычная яркость";
+"app.menu.state.dark" = "%@: затемнён";
+"app.menu.state.noDisplay" = "Нет дисплея для затемнения";
+"app.menu.darkNow" = "Затемнить сейчас";
+"app.menu.lightNow" = "Вернуть яркость";
+"app.display.unnamed" = "Дисплей";
 "app.whatsNew.summary" = "Первая сборка Display Control.";
 "app.whatsNew.added1" = "Приложение в строке меню с настройками, запуском при входе и восемью языками.";
+"app.whatsNew.added2" = "Пункты «Затемнить сейчас» и «Вернуть яркость» в меню делают дисплей чёрным и возвращают его как было.";
 "app.settings.windowTitle" = "Настройки %@";

@@ -11,7 +11,13 @@
 "app.general.languageHint" = "Display Control에서 사용할 언어를 선택합니다. 자동은 Mac 설정을 따릅니다.";
 "app.uninstall.item.app" = "앱과 로그인 항목";
 "app.uninstall.item.settings" = "모든 설정";
-"app.menu.placeholder" = "디스플레이 제어 기능 준비 중";
+"app.menu.state.light" = "%@: 밝음";
+"app.menu.state.dark" = "%@: 어두움";
+"app.menu.state.noDisplay" = "어둡게 할 디스플레이가 없음";
+"app.menu.darkNow" = "지금 어둡게";
+"app.menu.lightNow" = "지금 밝게";
+"app.display.unnamed" = "디스플레이";
 "app.whatsNew.summary" = "Display Control의 첫 번째 빌드입니다.";
 "app.whatsNew.added1" = "설정, 로그인 시 실행, 8개 언어를 지원하는 메뉴 막대 앱입니다.";
+"app.whatsNew.added2" = "메뉴의 지금 어둡게와 지금 밝게로 디스플레이를 검게 만들고 원래대로 되돌립니다.";
 "app.settings.windowTitle" = "%@ 설정";

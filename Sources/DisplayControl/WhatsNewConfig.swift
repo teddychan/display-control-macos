@@ -12,6 +12,7 @@ enum WhatsNewConfig {
             sections: [
                 ChangeSection(kind: .added, entries: [
                     L("app.whatsNew.added1"),
+                    L("app.whatsNew.added2"),
                 ]),
             ]
         )

@@ -26,6 +26,7 @@ copy's settings, login item or permissions.
 swift build                 # build
 swift test                  # unit tests
 ./scripts/run.sh            # Debug build: build, stamp, install to /Applications, launch
+./scripts/hardware-check.sh # darkens the real default display twice for ~3 s, checks the restore
 python3 <dragon-kit>/Scripts/dragon-conformance.py --app . --kit <dragon-kit>
 ```
 

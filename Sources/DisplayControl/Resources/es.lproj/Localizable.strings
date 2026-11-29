@@ -11,7 +11,13 @@
 "app.general.languageHint" = "Elige el idioma de Display Control. Automático sigue el de tu Mac.";
 "app.uninstall.item.app" = "La app y su elemento de inicio";
 "app.uninstall.item.settings" = "Todos los ajustes";
-"app.menu.placeholder" = "Controles de pantalla próximamente";
+"app.menu.state.light" = "%@ está clara";
+"app.menu.state.dark" = "%@ está oscura";
+"app.menu.state.noDisplay" = "No hay pantalla que atenuar";
+"app.menu.darkNow" = "Oscurecer ahora";
+"app.menu.lightNow" = "Iluminar ahora";
+"app.display.unnamed" = "Pantalla";
 "app.whatsNew.summary" = "La primera versión de Display Control.";
 "app.whatsNew.added1" = "Una app de la barra de menús con Ajustes, apertura al iniciar sesión y ocho idiomas.";
+"app.whatsNew.added2" = "Oscurecer ahora e Iluminar ahora, en el menú, ponen la pantalla en negro y la devuelven tal como estaba.";
 "app.settings.windowTitle" = "Ajustes de %@";

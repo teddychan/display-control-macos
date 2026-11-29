@@ -264,6 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func languageChanged() {
         statusItem?.menu = buildMenu()
+        permissionWindow?.languageChanged()
         if settingsControllerCreated {
             settingsController.window?.title = settingsTitle
         }

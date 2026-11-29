@@ -40,6 +40,8 @@ final class FileDarkStateStore: DarkStateStore {
         var entry = stat()
         guard fstatat(dir, Self.fileName, &entry, AT_SYMLINK_NOFOLLOW) != 0, errno == ENOENT else { return }
         for name in entryNames(ofDirectory: dir) where name != Self.fileName {
+            var stray = stat()
+            guard fstatat(dir, name, &stray, AT_SYMLINK_NOFOLLOW) == 0, stray.st_mode & S_IFMT == S_IFREG else { continue }
             unlinkat(dir, name, 0)
         }
         rmdir(folder.path)

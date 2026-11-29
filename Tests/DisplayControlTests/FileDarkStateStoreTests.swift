@@ -88,6 +88,20 @@ struct FileDarkStateStoreTests {
         #expect(FileManager.default.fileExists(atPath: stray.path))
     }
 
+    @Test func uninstallKeepsTheFolderWhenItHoldsMoreThanPlainFiles() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let link = folder.appending(path: "stray-link")
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "/nonexistent")
+        let stray = folder.appending(path: ".DS_Store")
+        FileManager.default.createFile(atPath: stray.path, contents: Data())
+
+        FileDarkStateStore(folder: folder).removeFolderIfNothingSaved()
+
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) == "/nonexistent")
+        #expect(!FileManager.default.fileExists(atPath: stray.path))
+    }
+
     @Test func eachBuildRemovesOnlyItsOwnFolder() throws {
         let support = folder
         defer { try? FileManager.default.removeItem(at: support) }

@@ -28,14 +28,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var autoDim = AutoDimController(
         display: display, input: input, settings: model, timer: RunLoopAutoDimTimer()
     )
-    /// Re-reads Input Monitoring while Dark, so a revoke lights the display at once.
+    /// Re-reads Input Monitoring once a second: while Dark, so a revoke lights the display at
+    /// once; while the first-run window is open, so it closes on the grant even though the user
+    /// never comes back to the app; and while the monitor is awaited.
     private var permissionPoll: Timer?
+    /// Input Monitoring was granted but the monitor couldn't open, and it hasn't opened since.
+    /// Turning the permission off and on again, as the first-run window suggests, keeps it set,
+    /// so the re-grant is noticed without the user coming back to the app.
+    private var awaitsMonitor = false
     private let firstRun = FirstRunPermission()
     /// The first-run Input Monitoring window, while it is open.
     private var permissionWindow: PermissionWindowController?
-    /// Re-reads Input Monitoring while the first-run window is open, so it closes on the grant
-    /// even though the user never comes back to the app.
-    private var permissionWindowPoll: Timer?
     /// Logs only the device class and time of each input event, never anything typed.
     private let inputLog = Logger(subsystem: AppIdentity.bundleID, category: "input")
 
@@ -208,24 +211,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.onClose = { [weak self] in
             guard let self else { return }
             firstRun.settle()
-            permissionWindowPoll?.invalidate()
-            permissionWindowPoll = nil
             permissionWindow = nil
+            updatePermissionPoll()
         }
         permissionWindow = window
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.input.refreshPermission() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        permissionWindowPoll = timer
+        updatePermissionPoll()
         window.show()
     }
 
-    /// Polls while Dark, so a revoke lights the display, and while Input Monitoring is granted
-    /// but the monitor can't open, so it keeps retrying after the first-run window closes.
     private func updatePermissionPoll() {
-        let monitorUnavailable = !autoDim.status.needsInputMonitoring && !autoDim.status.isWatching
-        let polls = display.isDark || monitorUnavailable
+        if input.isWatching {
+            awaitsMonitor = false
+        } else if input.hasInputMonitoring {
+            awaitsMonitor = true
+        }
+        let polls = display.isDark || permissionWindow != nil || awaitsMonitor
         if polls, permissionPoll == nil {
             let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.input.refreshPermission() }

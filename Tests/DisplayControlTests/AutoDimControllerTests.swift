@@ -88,7 +88,8 @@ struct AutoDimControllerTests {
         defer { rig.suite.remove() }
 
         #expect(rig.autoDim.status.savedStateUnreadable)
-        #expect(!rig.autoDim.status.autoDimEnabled)
+        // Still a way to turn auto-dim off before a read lets it dim.
+        #expect(rig.autoDim.status.autoDimEnabled)
         #expect(!rig.autoDim.status.darkNowEnabled)
 
         store.failLoads = false

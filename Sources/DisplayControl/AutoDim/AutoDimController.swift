@@ -36,13 +36,14 @@ struct AutoDimStatus: Equatable {
     var heldElsewhere = false
 
     /// This copy's own saved state exists but can't be read, so auto-dim and Dark Now are paused
-    /// until a read, retried every few seconds, succeeds (#48).
+    /// until a read, retried every few seconds, succeeds (#48). The Auto-dim toggle stays
+    /// enabled, so auto-dim can be turned off before a read that succeeds lets it dim.
     var savedStateUnreadable = false
 
     /// Auto-dim can't run until something outside the app changes: the menu says why and the
     /// icon shows "!".
     var isBlocked: Bool { needsInputMonitoring || savedStateUnreadable }
-    var autoDimEnabled: Bool { !isBlocked }
+    var autoDimEnabled: Bool { !needsInputMonitoring }
     var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring && !heldElsewhere }
     var lightNowEnabled: Bool { isDark && !needsInputMonitoring }
 }

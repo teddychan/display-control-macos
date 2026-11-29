@@ -1,0 +1,177 @@
+import Foundation
+import Testing
+@testable import DisplayControl
+
+/// Two running copies (Release and Debug) sharing one display (#32).
+@MainActor
+struct DisplayLockTests {
+    private struct Copy {
+        let controller: DisplayController
+        let store: MemoryDarkStateStore
+        let lock: FakeDisplayLock
+    }
+
+    private func copy(
+        _ hardware: FakeDisplayHardware, _ locks: FakeDisplayLocks, saved: SavedDarkState? = nil
+    ) -> Copy {
+        let store = MemoryDarkStateStore(saved)
+        let lock = FakeDisplayLock(locks)
+        return Copy(
+            controller: DisplayController(hardware: hardware, store: store, lock: lock, watch: FakeDarkWatch()),
+            store: store, lock: lock
+        )
+    }
+
+    @Test func aCopyDarkeningMidwayThroughAnotherCopysDarkNeverSavesBlack() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        let release = copy(hardware, locks)
+        let debug = copy(hardware, locks)
+        // Both timers fire together: the second copy's Dark lands after the first set brightness
+        // to 0 and before it zeroed the gamma.
+        hardware.afterWrite = { call in
+            if case .setBrightness(_, 0) = call { debug.controller.darkNow() }
+        }
+
+        release.controller.darkNow()
+        hardware.afterWrite = nil
+
+        #expect(release.controller.isDark)
+        #expect(!debug.controller.isDark)
+        #expect(debug.store.saved == nil)
+
+        debug.controller.lightNow()
+        release.controller.lightNow()
+
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func darkHoldsTheDisplayUntilLightReleasesIt() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        let release = copy(hardware, locks)
+        let debug = copy(hardware, locks)
+
+        release.controller.darkNow()
+        debug.controller.darkNow()
+        #expect(release.lock.held == [Fixtures.studio.key])
+        #expect(!debug.controller.isDark)
+
+        release.controller.lightNow()
+        #expect(release.lock.held.isEmpty)
+
+        debug.controller.darkNow()
+        #expect(debug.controller.isDark)
+        debug.controller.lightNow()
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func aDarkThatStopsBeforeSavingLetsTheDisplayGo() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let release = copy(hardware, FakeDisplayLocks())
+        release.store.failSaves = true
+
+        release.controller.darkNow()
+
+        #expect(!release.controller.isDark)
+        #expect(release.lock.held.isEmpty)
+    }
+
+    @Test func aRestoreThatFailsKeepsHoldingTheDisplay() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let release = copy(hardware, FakeDisplayLocks())
+        release.controller.darkNow()
+        hardware.failingWrite = "brightness"
+
+        release.controller.lightNow()
+
+        #expect(release.controller.isDark)
+        #expect(release.lock.held == [Fixtures.studio.key])
+    }
+
+    @Test func aLaunchRestoreWaitsWhileAnotherCopyHoldsTheDisplay() {
+        // This copy crashed while Dark; the other copy has since taken the display.
+        let saved = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        let other = FakeDisplayLock(locks)
+        _ = other.acquire(Fixtures.studio.key)
+        let relaunched = copy(hardware, locks, saved: saved)
+
+        relaunched.controller.lightNow()
+        relaunched.controller.displaysChanged()
+
+        #expect(hardware.calls.isEmpty)
+        #expect(relaunched.store.saved == saved)
+
+        other.release(Fixtures.studio.key)
+        relaunched.controller.lightNow()
+        #expect(!relaunched.controller.isDark)
+        #expect(relaunched.lock.held.isEmpty)
+    }
+}
+
+/// The real lock: `flock` on a file per display, shared by every copy of the app.
+///
+/// Serialized: a process being spawned holds a copy of every open file until it execs, so the
+/// crash test's child could briefly hold another test's lock.
+@Suite(.serialized)
+struct FileDisplayLockTests {
+    private let folder = FileManager.default.temporaryDirectory
+        .appending(path: "display-control-lock-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    private let key = Fixtures.studio.key
+
+    @Test func onlyOneCopyHoldsADisplayAtATime() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let release = FileDisplayLock(folder: folder)
+        let debug = FileDisplayLock(folder: folder)
+
+        #expect(release.acquire(key))
+        #expect(release.acquire(key))
+        #expect(!debug.acquire(key))
+        #expect(debug.acquire(Fixtures.dell.key))
+
+        release.release(key)
+        #expect(debug.acquire(key))
+    }
+
+    @Test func aCopyThatGoesAwayLetsTheDisplayGo() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var release: FileDisplayLock? = FileDisplayLock(folder: folder)
+        #expect(release?.acquire(key) == true)
+
+        release = nil
+
+        #expect(FileDisplayLock(folder: folder).acquire(key))
+    }
+
+    @Test func aCrashedOwnerInAnotherProcessNeverBlocks() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let holder = FileDisplayLock(folder: folder)
+        #expect(holder.acquire(key))
+        let path = holder.path(for: key)
+        holder.release(key)
+
+        // Another process takes the lock and is then killed, as a crash would.
+        let other = Process()
+        other.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+        other.arguments = [
+            "-e", #"use Fcntl ":flock"; open(F, ">>", $ARGV[0]) or die; flock(F, LOCK_EX) or die; $| = 1; print "held\n"; sleep 30"#,
+            path,
+        ]
+        let out = Pipe()
+        other.standardOutput = out
+        try other.run()
+        defer { if other.isRunning { other.terminate() } }
+        let line = out.fileHandleForReading.availableData
+        #expect(String(decoding: line, as: UTF8.self) == "held\n")
+
+        let mine = FileDisplayLock(folder: folder)
+        #expect(!mine.acquire(key))
+
+        kill(other.processIdentifier, SIGKILL)
+        other.waitUntilExit()
+
+        #expect(mine.acquire(key))
+    }
+}

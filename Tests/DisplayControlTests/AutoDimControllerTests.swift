@@ -60,7 +60,7 @@ struct AutoDimControllerTests {
         let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         configure(settings)
         let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
-        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore())
+        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), lock: FakeDisplayLock())
         let monitor = FakeInputMonitor()
         let access = FakeInputMonitoringAccess(granted: granted)
         let input = LocalInputController(display: display, monitor: monitor, access: access)
@@ -309,7 +309,8 @@ struct AutoDimControllerTests {
         defer { suite.remove() }
         let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         let display = DisplayController(
-            hardware: FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)]), store: MemoryDarkStateStore()
+            hardware: FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)]), store: MemoryDarkStateStore(),
+            lock: FakeDisplayLock()
         )
         let monitor = FakeInputMonitor()
         monitor.opens = false

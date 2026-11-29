@@ -25,7 +25,7 @@ struct HardwareCheckTests {
         let folder = URL(fileURLWithPath: try #require(environment["DISPLAY_CONTROL_STATE_DIR"]))
         let hardware = SystemDisplayHardware()
         let store = FileDarkStateStore(folder: folder)
-        let controller = DisplayController(hardware: hardware, store: store)
+        let controller = DisplayController(hardware: hardware, store: store, lock: FileDisplayLock.shared())
 
         switch mode {
         case "dark", "overwrite", "hang", "autodim":

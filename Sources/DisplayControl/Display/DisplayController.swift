@@ -8,6 +8,9 @@
 final class DisplayController {
     private let hardware: DisplayHardware
     private let store: DarkStateStore
+    /// Held from reading the pre-dark state until Light clears it, so no other running copy reads
+    /// or writes the display in between.
+    private let lock: DisplayLock
     private let watch: DarkWatch
     private var saved: SavedDarkState?
     /// A restore was asked for (Light Now, Quit, launch, or the Dark display went away) but
@@ -22,11 +25,12 @@ final class DisplayController {
     /// `adoptSavedState` is false when another running copy owns the saved state
     /// (`LaunchPolicy.adoptsSavedDisplayState`).
     init(
-        hardware: DisplayHardware, store: DarkStateStore, adoptSavedState: Bool = true,
+        hardware: DisplayHardware, store: DarkStateStore, lock: DisplayLock, adoptSavedState: Bool = true,
         watch: DarkWatch = SystemDarkWatch()
     ) {
         self.hardware = hardware
         self.store = store
+        self.lock = lock
         self.watch = watch
         self.saved = adoptSavedState ? store.load() : nil
     }
@@ -53,13 +57,22 @@ final class DisplayController {
         // Never overwrite the saved state with dark values.
         guard saved == nil,
               let display = DisplayList.defaultDisplay(hardware.connectedDisplays()),
-              let state = hardware.readState(of: display),
+              // Another running copy may be halfway through its own Dark, brightness already 0
+              // and gamma not yet zeroed. Only the copy holding the display reads it.
+              lock.acquire(display.key) else { return }
+        guard let state = hardware.readState(of: display),
               // Saving an already-black display as the pre-dark state would make Light restore
               // black, so leave it to whoever darkened it.
-              !state.gamma.isZeroed else { return }
+              !state.gamma.isZeroed else {
+            lock.release(display.key)
+            return
+        }
         let record = SavedDarkState(display: display.key, name: display.name, state: state)
         // Without a saved copy a crash could leave the display dark, so don't go Dark.
-        do { try store.save(record) } catch { return }
+        do { try store.save(record) } catch {
+            lock.release(display.key)
+            return
+        }
         saved = record
         needsRestore = false
 
@@ -93,7 +106,9 @@ final class DisplayController {
         guard let saved else { return }
         needsRestore = true
         watch.stop()
-        guard let display = connectedDisplay(for: saved) else { return }
+        // A state adopted after a crash: another copy may have taken the display since. Writing
+        // now would undo its Dark, so wait; Quit or a display change retries.
+        guard let display = connectedDisplay(for: saved), lock.acquire(saved.display) else { return }
         // Stop at the first failed write and keep the saved state, so a retry, Quit or the next
         // launch can still restore. Going on would break the order.
         let state = saved.state
@@ -105,6 +120,7 @@ final class DisplayController {
         // A file left behind would make the next launch reapply this state over whatever the
         // user set since, so the app stays Dark until the delete succeeds.
         do { try store.clear() } catch { return }
+        lock.release(saved.display)
         self.saved = nil
         needsRestore = false
         onChange?()

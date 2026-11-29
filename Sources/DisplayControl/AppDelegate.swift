@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var display = DisplayController(
         hardware: SystemDisplayHardware(),
         store: FileDarkStateStore.appDefault(),
+        lock: FileDisplayLock.shared(),
         adoptSavedState: LaunchPolicy.adoptsSavedDisplayState(
             runningCopies: NSRunningApplication.runningApplications(withBundleIdentifier: AppIdentity.bundleID)
                 .map(\.processIdentifier),

@@ -52,7 +52,7 @@ struct LocalInputControllerTests {
         granted: Bool = true, opens: Bool = true
     ) -> (LocalInputController, DisplayController, FakeInputMonitor, FakeInputMonitoringAccess, FakeDisplayHardware) {
         let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
-        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore())
+        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), lock: FakeDisplayLock())
         let monitor = FakeInputMonitor()
         monitor.opens = opens
         let access = FakeInputMonitoringAccess(granted: granted)

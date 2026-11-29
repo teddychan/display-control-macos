@@ -18,7 +18,7 @@ struct DisplayControllerTests {
         let hardware = FakeDisplayHardware(displays)
         let store = MemoryDarkStateStore(saved)
         let watch = FakeDarkWatch()
-        return (DisplayController(hardware: hardware, store: store, watch: watch), hardware, store, watch)
+        return (DisplayController(hardware: hardware, store: store, lock: FakeDisplayLock(), watch: watch), hardware, store, watch)
     }
 
     private static let black = GammaTable(red: [0, 0, 0], green: [0, 0, 0], blue: [0, 0, 0])
@@ -311,7 +311,9 @@ struct DisplayControllerTests {
         let saved = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
         let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
         let store = MemoryDarkStateStore(saved)
-        let controller = DisplayController(hardware: hardware, store: store, adoptSavedState: false)
+        let controller = DisplayController(
+            hardware: hardware, store: store, lock: FakeDisplayLock(), adoptSavedState: false
+        )
 
         controller.lightNow()        // launch
         controller.displaysChanged()

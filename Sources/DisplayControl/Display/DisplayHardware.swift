@@ -33,3 +33,15 @@ protocol DarkStateStore: AnyObject {
     func save(_ state: SavedDarkState) throws
     func clear() throws
 }
+
+/// One running copy owns a physical display from reading its pre-dark state until Light restores
+/// it, across bundle ids (Release and Debug). Without it, two copies reaching Dim after together
+/// could both go Dark, and the second could read the display after the first set brightness to 0
+/// and save that as its pre-dark state (#32).
+protocol DisplayLock: AnyObject {
+    /// Takes the display for this copy, or confirms this copy already holds it. False when
+    /// another running copy holds it, or the lock can't be taken at all.
+    func acquire(_ display: DisplayKey) -> Bool
+    /// Lets the display go. Does nothing when this copy doesn't hold it.
+    func release(_ display: DisplayKey)
+}

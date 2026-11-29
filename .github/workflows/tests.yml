@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          latest="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$latest" ]; then sudo xcode-select -s "$latest/Contents/Developer"; fi
+          swift --version
+      - name: Build (release)
+        run: swift build -c release
+      - name: Unit tests
+        run: swift test
+      - name: Assert the bundle version is a numeric candidate
+        run: |
+          set -euo pipefail
+          # The release tag is asserted against CFBundleShortVersionString, so it carries only
+          # X.Y.Z: never a "v", never "Debug".
+          V="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Info.plist)"
+          echo "CFBundleShortVersionString = $V"
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::CFBundleShortVersionString must be numeric X.Y.Z, got '$V'" >&2
+            exit 1
+          }

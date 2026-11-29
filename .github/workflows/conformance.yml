@@ -1,0 +1,10 @@
+name: DragonKit conformance
+
+# Checks this app against dragon-kit's CONFORMANCE.md on every PR. The rules and the checker live
+# in the kit; this repo owns .dragon-conformance.json. Pinned @main on purpose: the reusable
+# workflow reads the kit at its default branch anyway.
+on: pull_request
+
+jobs:
+  conformance:
+    uses: teddychan/dragon-kit/.github/workflows/conformance.yml@main

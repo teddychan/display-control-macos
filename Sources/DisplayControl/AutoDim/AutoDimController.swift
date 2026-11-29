@@ -161,7 +161,12 @@ final class AutoDimController {
         update()
     }
 
-    func darkNow() { input.darkNow() }
+    /// A Dark Now that did nothing may have found the display held by another copy since the
+    /// menu last asked, so ask again.
+    func darkNow() {
+        input.darkNow()
+        if !display.isDark { refreshHeldElsewhere() }
+    }
 
     /// Stays Light until the next Local input (see `displayChanged`).
     func lightNow() { display.lightNow() }

@@ -104,6 +104,23 @@ struct AutoDimControllerTests {
         #expect(debug.autoDim.status.darkNowEnabled)
     }
 
+    @Test func aDarkNowThatFindsTheDisplayHeldSaysSoWithoutReopeningTheMenu() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        let release = make(hardware: hardware, lock: FakeDisplayLock(locks))
+        let debug = make(hardware: hardware, lock: FakeDisplayLock(locks))
+        defer { release.suite.remove(); debug.suite.remove() }
+        debug.autoDim.refreshHeldElsewhere()
+        #expect(debug.autoDim.status.darkNowEnabled)
+
+        release.autoDim.darkNow()
+        debug.autoDim.darkNow()
+
+        #expect(!debug.autoDim.status.isDark)
+        #expect(debug.autoDim.status.heldElsewhere)
+        #expect(!debug.autoDim.status.darkNowEnabled)
+    }
+
     // MARK: Defaults
 
     @Test func autoDimIsOnAndDimAfterIsFiveMinutesByDefault() {

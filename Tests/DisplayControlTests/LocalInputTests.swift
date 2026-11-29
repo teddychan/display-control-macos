@@ -5,23 +5,29 @@ import Testing
 import DragonKit
 @testable import DisplayControl
 
+/// The time the fake clock reads during controller tests.
+private let t0 = Date(timeIntervalSinceReferenceDate: 10_000)
+
 /// A monitor the test drives by hand.
 @MainActor
 final class FakeInputMonitor: LocalInputMonitoring {
     private var onInput: ((LocalInputEvent) -> Void)?
     private(set) var starts = 0
+    /// What `start` reports: whether every device class could be watched.
+    var opens = true
     var isRunning: Bool { onInput != nil }
 
-    func start(onInput: @escaping (LocalInputEvent) -> Void) {
-        guard self.onInput == nil else { return }
+    func start(onInput: @escaping (LocalInputEvent) -> Void) -> Bool {
         starts += 1
         self.onInput = onInput
+        return opens
     }
 
     func stop() { onInput = nil }
 
-    func send(_ deviceClass: InputDeviceClass) {
-        onInput?(LocalInputEvent(deviceClass: deviceClass, timestamp: Date()))
+    /// Sends input `seconds` after `t0`.
+    func send(_ deviceClass: InputDeviceClass, at seconds: TimeInterval = 5) {
+        onInput?(LocalInputEvent(deviceClass: deviceClass, timestamp: t0.addingTimeInterval(seconds)))
     }
 }
 
@@ -37,12 +43,15 @@ final class FakeInputMonitoringAccess: InputMonitoringAccess {
 
 @MainActor
 struct LocalInputControllerTests {
-    private func make(granted: Bool = true) -> (LocalInputController, DisplayController, FakeInputMonitor, FakeInputMonitoringAccess, FakeDisplayHardware) {
+    private func make(
+        granted: Bool = true, opens: Bool = true
+    ) -> (LocalInputController, DisplayController, FakeInputMonitor, FakeInputMonitoringAccess, FakeDisplayHardware) {
         let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
         let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore())
         let monitor = FakeInputMonitor()
+        monitor.opens = opens
         let access = FakeInputMonitoringAccess(granted: granted)
-        let input = LocalInputController(display: display, monitor: monitor, access: access)
+        let input = LocalInputController(display: display, monitor: monitor, access: access, now: { t0 })
         input.refreshPermission()
         return (input, display, monitor, access, hardware)
     }
@@ -57,6 +66,18 @@ struct LocalInputControllerTests {
 
         #expect(!display.isDark)
         #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+    }
+
+    @Test func theTailOfTheDarkNowClickDoesNotLightTheDisplay() {
+        let (input, display, monitor, _, _) = make()
+        input.darkNow()
+
+        monitor.send(.pointer, at: 0.1)
+        monitor.send(.keyboard, at: LocalInputController.gracePeriod - 0.01)
+        #expect(display.isDark)
+
+        monitor.send(.pointer, at: LocalInputController.gracePeriod)
+        #expect(!display.isDark)
     }
 
     @Test func inputWhileLightChangesNothing() {
@@ -77,6 +98,22 @@ struct LocalInputControllerTests {
         #expect(!display.isDark)
         #expect(!monitor.isRunning)
         #expect(hardware.calls.isEmpty)
+    }
+
+    @Test func aMonitorThatFailedToOpenBlocksDarkNowAndIsRetried() {
+        let (input, display, monitor, _, hardware) = make(opens: false)
+
+        input.darkNow()
+
+        #expect(!display.isDark)
+        #expect(hardware.calls.isEmpty)
+        #expect(!monitor.isRunning)
+
+        monitor.opens = true
+        input.darkNow()
+
+        #expect(display.isDark)
+        #expect(monitor.isRunning)
     }
 
     @Test func permissionRevokedWhileDarkGoesLightAtOnce() {
@@ -122,6 +159,7 @@ struct LocalInputControllerTests {
         #expect(seen == [.keyboard, .pointer])
     }
 }
+
 
 struct InputCoalescerTests {
     private let start = Date(timeIntervalSinceReferenceDate: 1_000)
@@ -236,7 +274,8 @@ struct PrivacyScanTests {
 /// Posts synthetic key and mouse events and checks the real monitor sees none of them. Needs
 /// Input Monitoring and event posting granted to the test runner; skipped otherwise. The key
 /// is Shift alone and the mouse "moves" to where it already is, so nothing reaches any app.
-/// Real input at the Mac during the second it runs would fail it.
+/// A person using the Mac makes real input that can't be told from a leak, so a quiet second
+/// comes first; if it isn't quiet, a failure is recorded as a known issue rather than a fail.
 @MainActor
 struct LocalInputMonitorIntegrationTests {
     nonisolated static var canRun: Bool {
@@ -247,10 +286,13 @@ struct LocalInputMonitorIntegrationTests {
     func syntheticEventsProduceNoCallback() async throws {
         let monitor = LocalInputMonitor()
         var events: [LocalInputEvent] = []
-        monitor.start { events.append($0) }
+        #expect(monitor.start { events.append($0) })
         defer { monitor.stop() }
-        // Let the managers open and settle before posting.
+        // Let the managers open and settle, then watch one second with nothing posted.
         try await Task.sleep(for: .milliseconds(500))
+        events.removeAll()
+        try await Task.sleep(for: .seconds(1))
+        let someoneIsAtTheMac = !events.isEmpty
         events.removeAll()
 
         let shift: CGKeyCode = 0x38
@@ -261,6 +303,12 @@ struct LocalInputMonitorIntegrationTests {
             .post(tap: .cghidEventTap)
         try await Task.sleep(for: .seconds(1))
 
-        #expect(events.isEmpty)
+        if someoneIsAtTheMac {
+            withKnownIssue("someone is using the Mac, so real input can't be told from posted input", isIntermittent: true) {
+                #expect(events.isEmpty)
+            }
+        } else {
+            #expect(events.isEmpty)
+        }
     }
 }

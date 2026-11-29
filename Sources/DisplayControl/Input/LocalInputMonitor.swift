@@ -37,9 +37,10 @@ final class LocalInputMonitor: LocalInputMonitoring {
     private var coalescer = InputCoalescer(interval: 1)
     private var onInput: ((LocalInputEvent) -> Void)?
 
-    func start(onInput: @escaping (LocalInputEvent) -> Void) {
-        guard managers.isEmpty else { return }
+    func start(onInput: @escaping (LocalInputEvent) -> Void) -> Bool {
+        stop()
         self.onInput = onInput
+        var opened = true
         coalescer = InputCoalescer(interval: 1)
         for deviceClass in InputDeviceClass.allCases {
             let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
@@ -47,12 +48,14 @@ final class LocalInputMonitor: LocalInputMonitoring {
             let sink = Sink(deviceClass: deviceClass, monitor: self)
             IOHIDManagerRegisterInputValueCallback(manager, Self.inputValueCallback, Unmanaged.passUnretained(sink).toOpaque())
             IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
-            // Fails for keyboards without Input Monitoring; the controller restarts the monitor
-            // once permission is granted.
-            _ = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+            // Fails for keyboards without Input Monitoring.
+            if IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone)) != kIOReturnSuccess {
+                opened = false
+            }
             managers.append(manager)
             sinks.append(sink)
         }
+        return opened
     }
 
     func stop() {

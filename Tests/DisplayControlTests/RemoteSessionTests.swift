@@ -100,7 +100,8 @@ struct RemoteSessionDecisionTests {
 struct RemoteSessionDetectorTests {
     /// Counts reads, so a test can see the socket listing is skipped without the daemon.
     final class Probe: @unchecked Sendable {
-        var daemonRunning = false
+        /// `nil` when the process table can't be read.
+        var daemonRunning: Bool? = false
         var listing: String? = NetstatFixtures.noSockets
         var listingReads = 0
 
@@ -115,19 +116,40 @@ struct RemoteSessionDetectorTests {
     @Test func theSocketsAreListedOnlyWhileTheDaemonRuns() {
         let probe = Probe()
         probe.listing = NetstatFixtures.inboundIPv4
-        #expect(!probe.probe.read())
+        #expect(probe.probe.read() == false)
         #expect(probe.listingReads == 0)
 
         probe.daemonRunning = true
-        #expect(probe.probe.read())
+        #expect(probe.probe.read() == true)
         #expect(probe.listingReads == 1)
     }
 
-    @Test func aListingThatFailsIsNotConnected() {
+    @Test func aReadThatFailsIsUnknown() {
         let probe = Probe()
+        probe.daemonRunning = nil
+        #expect(probe.probe.read() == nil)
+
         probe.daemonRunning = true
         probe.listing = nil
-        #expect(!probe.probe.read())
+        #expect(probe.probe.read() == nil)
+    }
+
+    @Test func aFailedReadDuringASessionKeepsItConnected() {
+        let probe = Probe()
+        probe.daemonRunning = true
+        probe.listing = NetstatFixtures.inboundIPv4
+        let detector = RemoteSessionDetector(probe: probe.probe)
+        var changes = 0
+        detector.onChange = { changes += 1 }
+        detector.poll()
+
+        probe.listing = nil
+        detector.poll()
+        probe.daemonRunning = nil
+        detector.poll()
+
+        #expect(detector.isConnected)
+        #expect(changes == 1)
     }
 
     @Test func publishesConnectAndDisconnectOnceEach() {

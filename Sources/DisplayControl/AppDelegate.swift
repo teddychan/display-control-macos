@@ -2,9 +2,10 @@ import AppKit
 import SwiftUI
 import DragonKit
 import DragonKitUpdates
+import os
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = SettingsModel()
     /// One shared updater for the Updates pane and the menu. Sparkle is created lazily and only
     /// started outside Debug builds.
@@ -21,6 +22,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     )
     private var pendingDisplayChange: DispatchWorkItem?
+    private let inputAccess = SystemInputMonitoringAccess()
+    private lazy var inputMonitoringPermission = InputMonitoringPermission.make(access: inputAccess)
+    private lazy var input = LocalInputController(display: display, monitor: LocalInputMonitor(), access: inputAccess)
+    /// Re-reads Input Monitoring while Dark, so a revoke lights the display at once.
+    private var permissionPoll: Timer?
+    /// Logs only the device class and time of each input event, never anything typed.
+    private let inputLog = Logger(subsystem: AppIdentity.bundleID, category: "input")
 
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
@@ -47,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsPanes: [AnySettingsPane] {
         SettingsPanes.make(
             generalPane: GeneralPane(model: model),
+            inputMonitoring: inputMonitoringPermission,
             backupConfig: BackupConfig(
                 appName: AppIdentity.displayName,
                 suiteName: SettingsModel.suiteName,
@@ -79,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Dark is restored now. macOS reset the gamma when that process died, but not the
         // brightness or auto-brightness. Skipped when another copy is running: the state is its.
         display.lightNow()
+        input.refreshPermission()
 
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
 
@@ -91,11 +101,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateIcon()
 
         display.onChange = { [weak self] in self?.displayStateChanged() }
+        input.onChange = { [weak self] in self?.displayStateChanged() }
+        input.onInput = { [inputLog] event in
+            inputLog.debug("Local input: \(String(describing: event.deviceClass), privacy: .public) at \(event.timestamp.timeIntervalSince1970, privacy: .public)")
+        }
         CGDisplayRegisterReconfigurationCallback(displayReconfigured, Unmanaged.passUnretained(self).toOpaque())
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(showInMenuBarChanged(_:)),
             name: .displayControlShowInMenuBarChanged, object: nil
+        )
+        // The user grants Input Monitoring in System Settings, then comes back.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshInputMonitoring),
+            name: NSApplication.didBecomeActiveNotification, object: nil
         )
         NotificationCenter.default.addObserver(
             self, selector: #selector(languageChanged),
@@ -126,10 +145,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func buildMenu() -> NSMenu {
-        StatusMenu.build(
+        let menu = StatusMenu.build(
             appItems: StatusMenu.appItems(
                 menuState,
-                onDarkNow: { [weak self] in self?.display.darkNow() },
+                onAllowInputMonitoring: { [weak self] in self?.allowInputMonitoring() },
+                onDarkNow: { [weak self] in self?.input.darkNow() },
                 onLightNow: { [weak self] in self?.display.lightNow() }
             ),
             dragon: StatusMenu.dragonConfig(
@@ -140,19 +160,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 onCheckForUpdates: { [weak self] in self?.checkForUpdates() }
             )
         )
+        menu.delegate = self
+        return menu
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        input.refreshPermission()
     }
 
     private var menuState: StatusMenu.State {
-        StatusMenu.State(displayName: display.displayName, isDark: display.isDark, canGoDark: display.canGoDark)
+        StatusMenu.State(
+            appName: AppIdentity.displayName,
+            displayName: display.displayName,
+            isDark: display.isDark,
+            canGoDark: display.canGoDark,
+            needsInputMonitoring: !input.hasInputMonitoring
+        )
     }
 
     private func displayStateChanged() {
         if let menu = statusItem?.menu { StatusMenu.apply(menuState, to: menu) }
         updateIcon()
+        updatePermissionPoll()
+    }
+
+    private func updatePermissionPoll() {
+        if display.isDark, permissionPoll == nil {
+            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.input.refreshPermission() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            permissionPoll = timer
+        } else if !display.isDark {
+            permissionPoll?.invalidate()
+            permissionPoll = nil
+        }
+    }
+
+    @objc private func refreshInputMonitoring() {
+        input.refreshPermission()
+    }
+
+    /// Asks for Input Monitoring and opens System Settings › Privacy & Security › Input
+    /// Monitoring.
+    private func allowInputMonitoring() {
+        inputMonitoringPermission.performRequest()
+        input.refreshPermission()
     }
 
     private func updateIcon() {
-        let image = StatusIcon.image(dark: display.isDark)
+        let image = StatusIcon.image(dark: display.isDark, needsInputMonitoring: !input.hasInputMonitoring)
         image.accessibilityDescription = AppIdentity.displayName
         statusItem?.button?.image = image
     }

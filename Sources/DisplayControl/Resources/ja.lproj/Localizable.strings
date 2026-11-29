@@ -21,3 +21,9 @@
 "app.whatsNew.added1" = "設定、ログイン時の起動、8 つの言語に対応したメニューバーアプリです。";
 "app.whatsNew.added2" = "メニューの「今すぐ暗くする」と「今すぐ明るくする」で、ディスプレイを黒くし、元の状態に戻せます。";
 "app.settings.windowTitle" = "%@ 設定";
+"app.menu.allowInputMonitoring" = "入力監視を許可…";
+"app.menu.state.paused" = "自動減光は一時停止中です";
+"app.menu.state.pausedDetail" = "%@ がデスクに戻ったことを検知するには、入力監視が必要です。";
+"app.permission.inputMonitoring.title" = "入力監視";
+"app.permission.inputMonitoring.detail" = "キーを押すか、トラックパッドやマウスに触れたときに、アプリがディスプレイを明るくできるようにします。入力があったことだけを確認し、入力内容を読み取ったり保存したりすることはありません。";
+"app.whatsNew.added3" = "Mac でキーを押すか、トラックパッドやマウスに触れると、ディスプレイが再び明るくなります。";

@@ -8,6 +8,7 @@ import DragonKitUpdates
 enum SettingsPanes {
     static func make(
         generalPane: GeneralPane,
+        inputMonitoring: DragonPermission,
         backupConfig: BackupConfig,
         updater: DragonUpdater,
         aboutContent: AboutContent,
@@ -16,9 +17,8 @@ enum SettingsPanes {
     ) -> [AnySettingsPane] {
         [
             AnySettingsPane(generalPane),
-            // Input Monitoring is added here by a later change; it is the only permission the
-            // app will ever ask for.
-            AnySettingsPane(PermissionsSettingsPane(permissions: [])),
+            // Input Monitoring is the only permission the app ever asks for. No Accessibility.
+            AnySettingsPane(PermissionsSettingsPane(permissions: [inputMonitoring])),
             AnySettingsPane(BackupSettingsPane(config: backupConfig)),
             AnySettingsPane(WhatsNewSettingsPane(content: WhatsNewConfig.content)),
             AnySettingsPane(UpdatesSettingsPane(updater: updater)),

@@ -21,3 +21,9 @@
 "app.whatsNew.added1" = "Une app de la barre des menus avec des Réglages, l'ouverture à la connexion et huit langues.";
 "app.whatsNew.added2" = "Assombrir maintenant et Rallumer maintenant, dans le menu, rendent l'écran noir puis le remettent comme avant.";
 "app.settings.windowTitle" = "Réglages de %@";
+"app.menu.allowInputMonitoring" = "Autoriser la surveillance de l'entrée…";
+"app.menu.state.paused" = "L'assombrissement automatique est en pause";
+"app.menu.state.pausedDetail" = "%@ a besoin de la surveillance de l'entrée pour savoir quand vous revenez au bureau.";
+"app.permission.inputMonitoring.title" = "Surveillance de l'entrée";
+"app.permission.inputMonitoring.detail" = "Permet à l'app de rallumer l'écran quand vous appuyez sur une touche ou touchez le trackpad ou la souris. Elle vérifie seulement qu'une saisie a eu lieu. Elle ne lit ni ne garde jamais ce que vous tapez.";
+"app.whatsNew.added3" = "Une touche ou un contact sur le trackpad ou la souris du Mac rallume l'écran.";

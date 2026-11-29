@@ -12,6 +12,7 @@ struct SettingsPanesTests {
         let model = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         let panes = SettingsPanes.make(
             generalPane: GeneralPane(model: model),
+            inputMonitoring: InputMonitoringPermission.make(access: FakeInputMonitoringAccess(granted: true)),
             backupConfig: BackupConfig(appName: "Display Control", suiteName: "test.suite", appVersion: "0.1.0", relaunch: {}),
             updater: DragonUpdater(),
             aboutContent: AboutContent(

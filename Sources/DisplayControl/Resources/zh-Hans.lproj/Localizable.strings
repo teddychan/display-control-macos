@@ -21,3 +21,9 @@
 "app.whatsNew.added1" = "一款菜单栏 App，提供设置、登录时启动和八种语言。";
 "app.whatsNew.added2" = "菜单中的“立即变暗”和“立即点亮”可让显示器全黑，并恢复原样。";
 "app.settings.windowTitle" = "%@ 设置";
+"app.menu.allowInputMonitoring" = "允许输入监控…";
+"app.menu.state.paused" = "自动变暗已暂停";
+"app.menu.state.pausedDetail" = "%@ 需要输入监控权限，才能知道你何时回到桌前。";
+"app.permission.inputMonitoring.title" = "输入监控";
+"app.permission.inputMonitoring.detail" = "让 App 在你按下按键或触碰触控板、鼠标时点亮显示器。它只检查是否有输入，绝不读取或保存你输入的内容。";
+"app.whatsNew.added3" = "在 Mac 上按下按键或触碰触控板、鼠标即可重新点亮显示器。";

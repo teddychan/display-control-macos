@@ -2,7 +2,7 @@ import Foundation
 import DragonKit
 
 /// Whether the first-run Input Monitoring window opens. It opens at launch only until it is
-/// settled: by Not Now, by closing it, or by Input Monitoring being granted. After that the
+/// settled: by Not Now or OK, by closing it, or by the input monitor opening. After that the
 /// menu's Allow Input Monitoring… item and the Permissions pane are the way back.
 @MainActor
 final class FirstRunPermission {
@@ -16,10 +16,11 @@ final class FirstRunPermission {
         self.defaults = defaults
     }
 
-    /// A launch that finds the permission already granted settles it for good, so a later
-    /// revoke never brings the window back.
-    func opensAtLaunch(granted: Bool) -> Bool {
-        if granted { settle() }
+    /// A launch that finds the input monitor open (the permission granted and working) settles
+    /// it for good, so a later revoke never brings the window back. Granted with a monitor that
+    /// can't open doesn't: the window shows that state.
+    func opensAtLaunch(watching: Bool) -> Bool {
+        if watching { settle() }
         return !defaults.bool(forKey: Self.settledKey)
     }
 

@@ -38,8 +38,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var permissionPoll: Timer?
     /// Input Monitoring was granted but the monitor couldn't open, and it hasn't opened since.
     /// Turning the permission off and on again, as the first-run window suggests, keeps it set,
-    /// so the re-grant is noticed without the user coming back to the app.
+    /// so the re-grant is noticed without the user coming back to the app. A permission left off
+    /// for `revokedGrace` clears it; the app then reads the permission again when it becomes
+    /// active or the menu opens, as for any grant.
     private var awaitsMonitor = false
+    /// When Input Monitoring went off while the monitor was awaited, on the uptime clock.
+    private var awaitsMonitorRevokedAt: TimeInterval?
+    private static let revokedGrace: TimeInterval = 60
     private let firstRun = FirstRunPermission()
     /// The first-run Input Monitoring window, while it is open.
     private var permissionWindow: PermissionWindowController?
@@ -144,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if LaunchPolicy.opensSettingsAtLaunch(showInMenuBar: model.showInMenuBar) {
             settingsController.show()
         }
-        if firstRun.opensAtLaunch(granted: input.hasInputMonitoring) {
+        if firstRun.opensAtLaunch(watching: input.isWatching) {
             showPermissionWindow()
         }
 
@@ -228,15 +233,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updatePermissionPoll() {
+        let uptime = ProcessInfo.processInfo.systemUptime
         if input.isWatching {
             awaitsMonitor = false
         } else if input.hasInputMonitoring {
             awaitsMonitor = true
+            awaitsMonitorRevokedAt = nil
+        } else if awaitsMonitor {
+            let revokedAt = awaitsMonitorRevokedAt ?? uptime
+            awaitsMonitorRevokedAt = revokedAt
+            if uptime - revokedAt >= Self.revokedGrace { awaitsMonitor = false }
         }
+        if !awaitsMonitor { awaitsMonitorRevokedAt = nil }
         let polls = display.isDark || permissionWindow != nil || awaitsMonitor
         if polls, permissionPoll == nil {
             let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.input.refreshPermission() }
+                MainActor.assumeIsolated {
+                    self?.input.refreshPermission()
+                    self?.updatePermissionPoll()
+                }
             }
             RunLoop.main.add(timer, forMode: .common)
             permissionPoll = timer

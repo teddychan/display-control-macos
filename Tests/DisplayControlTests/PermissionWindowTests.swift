@@ -10,15 +10,15 @@ struct PermissionWindowTests {
         let suite = TestSuite()
         defer { suite.remove() }
 
-        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
+        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(watching: false))
     }
 
     @Test func firstLaunchWithPermissionNeverOpensItEvenAfterARevoke() {
         let suite = TestSuite()
         defer { suite.remove() }
 
-        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: true))
-        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
+        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(watching: true))
+        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(watching: false))
     }
 
     @Test func notNowKeepsItClosedOnLaterLaunches() {
@@ -26,18 +26,18 @@ struct PermissionWindowTests {
         defer { suite.remove() }
 
         let first = FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!)
-        #expect(first.opensAtLaunch(granted: false))
+        #expect(first.opensAtLaunch(watching: false))
         first.settle()
 
-        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
+        #expect(!FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(watching: false))
     }
 
     @Test func quittingWithTheWindowOpenShowsItAgainNextLaunch() {
         let suite = TestSuite()
         defer { suite.remove() }
 
-        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
-        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(granted: false))
+        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(watching: false))
+        #expect(FirstRunPermission(defaults: UserDefaults(suiteName: suite.name)!).opensAtLaunch(watching: false))
     }
 
     // MARK: Text

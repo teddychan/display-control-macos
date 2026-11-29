@@ -234,7 +234,7 @@ struct StatusMenuTests {
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
         var state = light
         state.status.waitsForLocalInput = true
-        #expect(subtitles(appItems(state)) == ["Counts down again after you touch a key or the trackpad"])
+        #expect(subtitles(appItems(state)) == ["Counts down again after you touch a key, the trackpad or the mouse"])
     }
 
     @Test func lightStateLineSaysMinuteForOne() {

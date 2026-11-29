@@ -394,6 +394,27 @@ struct AutoDimControllerTests {
         #expect(rig.display.isDark)
     }
 
+    @Test func aWakeThatFailedDoesNotMakeTheReconnectRestoreLookLocal() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.autoDim.darkNow()
+        rig.hardware.displays = []
+        rig.display.displaysChanged()
+
+        // Local input while the Dark display is unplugged: the restore can't happen yet.
+        rig.monitor.send(.keyboard)
+        #expect(rig.display.isDark)
+        rig.advance(minutes: 10)
+
+        rig.hardware.displays = [Fixtures.studio]
+        rig.display.displaysChanged()
+
+        #expect(!rig.display.isDark)
+        #expect(rig.autoDim.status.waitsForLocalInput)
+        rig.advance(minutes: 60)
+        #expect(!rig.display.isDark)
+    }
+
     @Test func localInputWhileDarkIsNotMistakenForARestore() {
         let rig = make()
         defer { rig.suite.remove() }

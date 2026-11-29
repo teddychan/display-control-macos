@@ -50,3 +50,8 @@
 "app.general.autoDimHint" = "Only key presses and trackpad or mouse touches at this Mac light the display. Screen Sharing and automation never do.";
 "app.general.goDarkAfter" = "Go dark after";
 "app.general.openPermissions" = "Open Permissions";
+"app.firstRun.unavailable.title" = "Can't Watch the Keyboard and Trackpad";
+"app.firstRun.unavailable.body" = "Input Monitoring is allowed, but %@ can't reach your keyboard and trackpad right now. It keeps trying on its own. Until it can, auto-dim stays off, so the display never goes dark with no way to light it.";
+"app.firstRun.unavailable.note" = "If this doesn't clear up, turn %@ off and on again in Input Monitoring. It only checks that input happened. It never reads or keeps what you type.";
+"app.firstRun.ok" = "OK";
+"app.firstRun.tryAgain" = "Try Again";

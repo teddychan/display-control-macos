@@ -50,3 +50,8 @@
 "app.general.autoDimHint" = "Seules les frappes au clavier et les touches sur le trackpad ou la souris de ce Mac rallument l'écran. Le partage d'écran et l'automatisation ne le font jamais.";
 "app.general.goDarkAfter" = "S'assombrir après";
 "app.general.openPermissions" = "Ouvrir Autorisations";
+"app.firstRun.unavailable.title" = "Impossible de surveiller le clavier et le trackpad";
+"app.firstRun.unavailable.body" = "La surveillance de l'entrée est autorisée, mais %@ ne parvient pas à accéder à votre clavier et à votre trackpad pour l'instant. L'app continue d'essayer d'elle-même. En attendant, l'assombrissement automatique reste désactivé, pour que l'écran ne s'assombrisse jamais sans moyen de le rallumer.";
+"app.firstRun.unavailable.note" = "Si le problème persiste, désactivez puis réactivez %@ dans Surveillance de l'entrée. Elle vérifie seulement qu'une saisie a eu lieu. Elle ne lit ni ne garde jamais ce que vous tapez.";
+"app.firstRun.ok" = "OK";
+"app.firstRun.tryAgain" = "Réessayer";

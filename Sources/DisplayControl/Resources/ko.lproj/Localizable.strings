@@ -50,3 +50,8 @@
 "app.general.autoDimHint" = "이 Mac에서 키를 누르거나 트랙패드나 마우스를 만질 때만 디스플레이가 켜집니다. 화면 공유와 자동화로는 켜지지 않습니다.";
 "app.general.goDarkAfter" = "어두워지기까지";
 "app.general.openPermissions" = "권한 열기";
+"app.firstRun.unavailable.title" = "키보드와 트랙패드를 감시할 수 없음";
+"app.firstRun.unavailable.body" = "입력 모니터링은 허용되었지만 %@이(가) 지금 키보드와 트랙패드에 접근할 수 없습니다. 스스로 계속 다시 시도합니다. 접근할 수 있을 때까지 자동 어둡게는 꺼져 있으므로, 다시 밝힐 방법이 없는 상태로 디스플레이가 어두워지는 일은 없습니다.";
+"app.firstRun.unavailable.note" = "문제가 계속되면 입력 모니터링에서 %@을(를) 껐다가 다시 켜십시오. 입력이 있었는지만 확인하며, 입력한 내용은 절대 읽거나 저장하지 않습니다.";
+"app.firstRun.ok" = "확인";
+"app.firstRun.tryAgain" = "다시 시도";

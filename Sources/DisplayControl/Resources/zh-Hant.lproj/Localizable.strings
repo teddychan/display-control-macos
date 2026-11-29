@@ -50,3 +50,8 @@
 "app.general.autoDimHint" = "只有在這台 Mac 上按鍵或觸碰觸控式軌跡板、滑鼠才會點亮顯示器。螢幕共享和自動化操作永遠不會。";
 "app.general.goDarkAfter" = "變暗時間";
 "app.general.openPermissions" = "打開權限";
+"app.firstRun.unavailable.title" = "無法監測鍵盤和觸控板";
+"app.firstRun.unavailable.body" = "輸入監控已允許，但 %@ 暫時無法存取你的鍵盤和觸控板。它會自行不斷重試。在成功之前，自動變暗會保持關閉，這樣顯示器絕不會在無法點亮的情況下變暗。";
+"app.firstRun.unavailable.note" = "如果問題仍未解決，請在輸入監控中關閉 %@ 再重新開啟。它只檢查是否有輸入，絕不讀取或保存你輸入的內容。";
+"app.firstRun.ok" = "好";
+"app.firstRun.tryAgain" = "再試一次";

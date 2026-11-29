@@ -31,25 +31,38 @@ final class FirstRunPermission {
 /// The window's text, from the approved design. The note is a promise the input monitor keeps
 /// (see `LocalInputMonitor.swift`); it changes only together with that code.
 struct PermissionWindowText {
+    /// Input Monitoring is granted but the monitor couldn't open: the window says auto-dim is
+    /// paused while the app retries, rather than sending the user to a switch that is already on.
+    let monitorUnavailable: Bool
     let title: String
     let body: String
     let picture: String
     let note: String
-    let notNow: String
-    let openSettings: String
+    /// Not Now, or Try Again when the monitor can't open.
+    let secondary: String
+    /// Open System Settings, or OK when the monitor can't open.
+    let primary: String
 
-    /// `displayName` is the chosen display's, or nil when none is connected.
     @MainActor
-    init(appName: String, displayName: String?, localize: (String) -> String = { L($0) }) {
+    init(appName: String, status: AutoDimStatus, localize: (String) -> String = { L($0) }) {
+        monitorUnavailable = !status.needsInputMonitoring && !status.isWatching
+        picture = String(format: localize("app.firstRun.picture"), appName)
+        if monitorUnavailable {
+            title = localize("app.firstRun.unavailable.title")
+            body = String(format: localize("app.firstRun.unavailable.body"), appName)
+            note = String(format: localize("app.firstRun.unavailable.note"), appName)
+            secondary = localize("app.firstRun.tryAgain")
+            primary = localize("app.firstRun.ok")
+            return
+        }
         title = localize("app.firstRun.title")
-        if let displayName {
+        if let displayName = status.displayName {
             body = String(format: localize("app.firstRun.body"), appName, displayName)
         } else {
             body = String(format: localize("app.firstRun.bodyAnyDisplay"), appName)
         }
-        picture = String(format: localize("app.firstRun.picture"), appName)
         note = localize("app.firstRun.note")
-        notNow = localize("app.firstRun.notNow")
-        openSettings = localize("app.firstRun.openSettings")
+        secondary = localize("app.firstRun.notNow")
+        primary = localize("app.firstRun.openSettings")
     }
 }

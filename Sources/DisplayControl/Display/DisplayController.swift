@@ -61,6 +61,9 @@ final class DisplayController {
         } catch {
             savedStateUnread = true
         }
+        // The menu follows both ways: a state found is Dark until restored, one still unreadable
+        // keeps Dark Now off.
+        onChange?()
     }
 
     /// Dark from the app's point of view: a pre-dark state is saved and not yet restored. Stays
@@ -89,7 +92,7 @@ final class DisplayController {
     /// before any release, and Dark Now is disabled while Input Monitoring is missing, so a local
     /// way back always exists in a shipped build.
     var canGoDark: Bool {
-        !isDark && target != nil
+        !isDark && !savedStateUnread && target != nil
     }
 
     /// Light here, and another running copy has the chosen display Dark, so Dark Now and auto-dim

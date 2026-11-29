@@ -173,6 +173,31 @@ struct UnreadableSavedStateTests {
         #expect(!controller.isDark)
     }
 
+    @Test func anUnreadableStateKeepsDarkNowOffAndTellsTheMenuOnEachRead() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, darkState)])
+        let store = MemoryDarkStateStore(saved)
+        store.failLoads = true
+        let controller = DisplayController(hardware: hardware, store: store, lock: FakeDisplayLock(), watch: FakeDarkWatch())
+        var retries: [@MainActor () -> Void] = []
+        controller.scheduleRetry = { retries.append($0) }
+        var changes = 0
+        controller.onChange = { changes += 1 }
+        #expect(!controller.canGoDark)
+
+        controller.lightNow()          // launch
+        #expect(changes == 1)
+        #expect(!controller.canGoDark)
+
+        store.failLoads = false
+        var isDarkWhenFound: Bool?
+        controller.onChange = { isDarkWhenFound = isDarkWhenFound ?? controller.isDark }
+        retries.removeFirst()()
+
+        #expect(isDarkWhenFound == true)
+        #expect(!controller.isDark)
+        #expect(controller.canGoDark)
+    }
+
     @Test func darkNeverReplacesASavedStateItCouldNotRead() {
         let hardware = FakeDisplayHardware([(Fixtures.studio, darkState)])
         let store = MemoryDarkStateStore(saved)

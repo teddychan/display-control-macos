@@ -32,7 +32,18 @@ final class DisplayController {
         self.store = store
         self.lock = lock
         self.watch = watch
-        self.saved = adoptSavedState ? store.load() : nil
+        self.saved = adoptSavedState ? store.load() ?? adoptLeftState() : nil
+    }
+
+    /// The state a copy that died while Dark left with a connected display, maybe under the
+    /// other bundle id, so launch restores it even though this copy never saved it. A display
+    /// another running copy holds is left alone; the one adopted stays held.
+    private func adoptLeftState() -> SavedDarkState? {
+        for display in DisplayList.controllable(hardware.connectedDisplays()) where lock.acquire(display.key) {
+            if let left = lock.savedState(of: display.key) { return left }
+            lock.release(display.key)
+        }
+        return nil
     }
 
     /// Dark from the app's point of view: a pre-dark state is saved and not yet restored. Stays
@@ -75,7 +86,7 @@ final class DisplayController {
                 lock.release(display.key)
                 return
             }
-            record = SavedDarkState(display: display.key, name: display.name, state: state)
+            record = SavedDarkState(display: display.key, name: display.name, state: state, keptWithLock: true)
         }
         // Without a saved copy a crash could leave the display dark, so don't go Dark.
         do {
@@ -128,17 +139,20 @@ final class DisplayController {
         // now would undo its Dark, so wait; Quit or a display change retries.
         guard let display = connectedDisplay(for: saved), lock.acquire(saved.display) else { return }
         // The state kept with the display is the newest: after a crash, another copy may have
-        // restored this copy's state and gone Dark again since. With none kept, this copy's own
-        // is used, even though another copy may already have restored it: an old pre-dark state
-        // is a lesser harm than a panel left at brightness 0 (a build before the lock, say).
-        let state = (lock.savedState(of: saved.display) ?? saved).state
-        // Stop at the first failed write and keep the saved state, so a retry, Quit or the next
-        // launch can still restore. Going on would break the order.
-        if let auto = state.autoBrightness {
-            guard hardware.setAutoBrightness(auto, on: display) else { return }
+        // restored this copy's state and gone Dark again since. When none is kept but this
+        // copy's was, another copy took it over and restored it, and writing it again would undo
+        // what the user set since. A state from before the lock was never kept, so it's restored.
+        let shared = lock.savedState(of: saved.display)
+        if shared != nil || saved.keptWithLock != true {
+            let state = (shared ?? saved).state
+            // Stop at the first failed write and keep the saved state, so a retry, Quit or the
+            // next launch can still restore. Going on would break the order.
+            if let auto = state.autoBrightness {
+                guard hardware.setAutoBrightness(auto, on: display) else { return }
+            }
+            guard hardware.setBrightness(state.brightness, on: display),
+                  hardware.setGamma(state.gamma, on: display) else { return }
         }
-        guard hardware.setBrightness(state.brightness, on: display),
-              hardware.setGamma(state.gamma, on: display) else { return }
         // A state left behind would make the next owner or launch reapply it over whatever the
         // user set since, so the app stays Dark until both deletes succeed.
         do {

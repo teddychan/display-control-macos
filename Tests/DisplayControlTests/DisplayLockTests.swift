@@ -112,46 +112,86 @@ struct DisplayLockTests {
         #expect(locks.states.isEmpty)
     }
 
-    @Test func aCopyTakingOverFromOneThatCrashedWhileDarkSavesTheRealPreDarkState() {
+    private static let kept = SavedDarkState(
+        display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState, keptWithLock: true)
+    private static var crashedState: DisplayState {
+        var state = Fixtures.studioState
+        state.autoBrightness = false
+        state.brightness = 0
+        return state
+    }
+
+    @Test func aRunningCopyTakingOverFromOneThatCrashedWhileDarkSavesTheRealPreDarkState() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        let debug = copy(hardware, locks)
         // Release went Dark and crashed: macOS put the gamma back, but brightness is still 0 and
         // auto-brightness off. Its own saved state sits in its own folder, out of Debug's sight.
-        let original = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
-        var crashed = Fixtures.studioState
-        crashed.autoBrightness = false
-        crashed.brightness = 0
-        let hardware = FakeDisplayHardware([(Fixtures.studio, crashed)])
-        let locks = FakeDisplayLocks()
-        locks.states[Fixtures.studio.key] = original
-        let debug = copy(hardware, locks)
+        hardware.states[Fixtures.studio.key] = Self.crashedState
+        locks.states[Fixtures.studio.key] = Self.kept
 
         debug.controller.darkNow()
 
-        #expect(debug.store.saved == original)
+        #expect(debug.store.saved == Self.kept)
         debug.controller.lightNow()
         #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
         #expect(locks.states.isEmpty)
 
-        // Release relaunches with its own saved state, and clears it.
-        let release = copy(hardware, locks, saved: original)
+        // Release relaunches with its own saved state, which Debug already restored: it writes
+        // nothing over what the user set since, and clears it.
+        hardware.states[Fixtures.studio.key]?.brightness = 0.8
+        hardware.clearCalls()
+        let release = copy(hardware, locks, saved: Self.kept)
         release.controller.lightNow()
 
-        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+        #expect(hardware.calls.isEmpty)
         #expect(!release.controller.isDark)
         #expect(release.store.saved == nil)
     }
 
-    @Test func aTakeoverKeepsTheInheritedStateAsItIs() {
-        let original = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
-        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+    @Test func aLaunchRestoresWhatACopyThatCrashedWhileDarkLeft() {
+        // Release crashed while Dark; the user opens Debug, which never saved anything itself.
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Self.crashedState)])
         let locks = FakeDisplayLocks()
-        locks.states[Fixtures.studio.key] = original
+        locks.states[Fixtures.studio.key] = Self.kept
         let debug = copy(hardware, locks)
+        #expect(debug.controller.isDark)
+
+        debug.controller.lightNow()
+
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+        #expect(locks.states.isEmpty)
+        #expect(!debug.controller.isDark)
+        #expect(debug.lock.held.isEmpty)
+    }
+
+    @Test func aLaunchLeavesADisplayAnotherCopyHoldsAlone() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Self.crashedState)])
+        let locks = FakeDisplayLocks()
+        locks.states[Fixtures.studio.key] = Self.kept
+        let other = FakeDisplayLock(locks)
+        _ = other.acquire(Fixtures.studio.key)
+
+        let debug = copy(hardware, locks)
+        debug.controller.lightNow()
+        withExtendedLifetime(other) {}
+
+        #expect(!debug.controller.isDark)
+        #expect(hardware.calls.isEmpty)
+        #expect(locks.states[Fixtures.studio.key] == Self.kept)
+    }
+
+    @Test func aTakeoverKeepsTheInheritedStateAsItIs() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Self.crashedState)])
+        let locks = FakeDisplayLocks()
+        let debug = copy(hardware, locks)
+        locks.states[Fixtures.studio.key] = Self.kept
         debug.store.failSaves = true
 
         debug.controller.darkNow()
 
         #expect(!debug.controller.isDark)
-        #expect(locks.states[Fixtures.studio.key] == original)
+        #expect(locks.states[Fixtures.studio.key] == Self.kept)
         #expect(debug.lock.held.isEmpty)
     }
 

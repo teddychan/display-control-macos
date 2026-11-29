@@ -40,7 +40,8 @@ struct DisplayControllerTests {
         controller.darkNow()
 
         let key = Fixtures.studio.key
-        #expect(store.saved == SavedDarkState(display: key, name: "Studio Display", state: Fixtures.studioState))
+        #expect(store.saved == SavedDarkState(
+            display: key, name: "Studio Display", state: Fixtures.studioState, keptWithLock: true))
         #expect(hardware.calls == [
             .setAutoBrightness(key, false),
             .setBrightness(key, 0),

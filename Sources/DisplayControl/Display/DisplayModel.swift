@@ -55,6 +55,9 @@ struct SavedDarkState: Equatable, Codable, Sendable {
     var display: DisplayKey
     var name: String
     var state: DisplayState
+    /// Also kept with the display lock (#32), so once the lock holds none, some copy has restored
+    /// it. `nil` in a state saved by a build before the lock.
+    var keptWithLock: Bool?
 }
 
 enum DisplayList {

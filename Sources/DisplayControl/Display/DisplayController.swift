@@ -8,6 +8,7 @@
 final class DisplayController {
     private let hardware: DisplayHardware
     private let store: DarkStateStore
+    private let watch: DarkWatch
     private var saved: SavedDarkState?
     /// A restore was asked for (Light Now, Quit, launch, or the Dark display went away) but
     /// hasn't happened yet: the display was unplugged or a write failed. The next display change
@@ -20,9 +21,13 @@ final class DisplayController {
 
     /// `adoptSavedState` is false when another running copy owns the saved state
     /// (`LaunchPolicy.adoptsSavedDisplayState`).
-    init(hardware: DisplayHardware, store: DarkStateStore, adoptSavedState: Bool = true) {
+    init(
+        hardware: DisplayHardware, store: DarkStateStore, adoptSavedState: Bool = true,
+        watch: DarkWatch = SystemDarkWatch()
+    ) {
         self.hardware = hardware
         self.store = store
+        self.watch = watch
         self.saved = adoptSavedState ? store.load() : nil
     }
 
@@ -68,7 +73,17 @@ final class DisplayController {
             onChange?()
             return
         }
+        watch.start { [weak self] in self?.keepDark() }
         onChange?()
+    }
+
+    /// While Dark, puts the zero gamma table back if something else wrote over it. Writes nothing
+    /// while the table is still black, so a check never flickers, and never touches the saved
+    /// pre-dark state. Once a restore has been asked for, it leaves the display alone.
+    private func keepDark() {
+        guard let saved, !needsRestore, let display = connectedDisplay(for: saved),
+              let gamma = hardware.readGamma(of: display), !gamma.isZeroed else { return }
+        _ = hardware.setGamma(saved.state.gamma.zeroed, on: display)
     }
 
     /// Light Now, Quit, launch after a crash, and a reconnect of the Dark display all restore
@@ -77,6 +92,7 @@ final class DisplayController {
     func lightNow() {
         guard let saved else { return }
         needsRestore = true
+        watch.stop()
         guard let display = connectedDisplay(for: saved) else { return }
         // Stop at the first failed write and keep the saved state, so a retry, Quit or the next
         // launch can still restore. Going on would break the order.
@@ -103,12 +119,14 @@ final class DisplayController {
     }
 
     /// After macOS reports a display change and things settle. Restores the Dark display when it
-    /// has come back, or retries a restore that failed; any other change leaves it Dark.
+    /// has come back, or retries a restore that failed; any other change leaves it Dark, with the
+    /// zero gamma table put back if the change reset it.
     func displaysChanged() {
         noteDisplayChange()
         if needsRestore, let saved, connectedDisplay(for: saved) != nil {
             lightNow()
         }
+        keepDark()
         onChange?()
     }
 

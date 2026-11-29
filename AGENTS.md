@@ -50,7 +50,9 @@ starts the updater, and `run.sh` removes `SUFeedURL` from its plist.
 Every change keeps these true.
 
 1. Dark means: auto-brightness off, brightness 0 (DisplayServices), gamma table zeroed for true
-   black.
+   black, and kept zero while Dark. WindowServer puts a display's ColorSync table back about a
+   quarter second after any app that set gamma quits, with no event, so `SystemDarkWatch` reads
+   the table back every 0.25 s while Dark and writes zero again only when it isn't.
 2. Never use macOS display sleep: no `pmset displaysleepnow`, no display sleep timeout. Display
    sleep locks the session and stops screen capture and automation.
 3. Never disconnect the display, never change the main display or the display arrangement, and

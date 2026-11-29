@@ -31,6 +31,10 @@ final class FakeDisplayHardware: DisplayHardware {
         return states[display.key]
     }
 
+    func readGamma(of display: ConnectedDisplay) -> GammaTable? {
+        readState(of: display)?.gamma
+    }
+
     func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay) -> Bool {
         calls.append(.setAutoBrightness(display.key, on))
         guard !fails("autoBrightness") else { return false }
@@ -59,6 +63,19 @@ final class FakeDisplayHardware: DisplayHardware {
         if failOnce { failingWrite = nil }
         return true
     }
+}
+
+/// Stands in for the timer and notifications: a test calls `check()` where the real watch would
+/// fire.
+@MainActor
+final class FakeDarkWatch: DarkWatch {
+    /// What the controller asked to run on each check.
+    private(set) var handler: (@MainActor () -> Void)?
+    var isRunning: Bool { handler != nil }
+
+    func start(_ check: @escaping @MainActor () -> Void) { handler = check }
+    func stop() { handler = nil }
+    func check() { handler?() }
 }
 
 /// Saved state kept in memory, standing in for the file on disk.

@@ -190,8 +190,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let menu = statusItem?.menu { StatusMenu.apply(menuState, to: menu) }
         updateIcon()
         updatePermissionPoll()
-        // Granted: the window closes by itself, and auto-dim is already running.
-        if !autoDim.status.needsInputMonitoring { permissionWindow?.close() }
+        // Granted and watching: the window closes by itself, and auto-dim is already running.
+        // Granted with a monitor that failed to open keeps it open, so its poll keeps retrying.
+        if !autoDim.status.needsInputMonitoring && autoDim.status.isWatching { permissionWindow?.close() }
     }
 
     private func showPermissionWindow() {

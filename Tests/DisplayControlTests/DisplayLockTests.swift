@@ -267,6 +267,53 @@ struct FileDisplayLockTests {
         #expect(FileDisplayLock(folder: folder).acquire(key))
     }
 
+    @Test func aReleaseLetsTheDisplayGoWhileAChildStillHasTheFileOpen() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let release = FileDisplayLock(folder: folder)
+        #expect(release.acquire(key))
+        // A process spawned meanwhile shares the open file until its exec closes it, as here for
+        // as long as the child lives.
+        let child = try spawnSharing(openFileAt: release.path(for: key))
+        defer { kill(child, SIGKILL); waitpid(child, nil, 0) }
+
+        release.release(key)
+
+        #expect(FileDisplayLock(folder: folder).acquire(key))
+    }
+
+    @Test func aCopyThatGoesAwayLetsTheDisplayGoWhileAChildStillHasTheFileOpen() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var release: FileDisplayLock? = FileDisplayLock(folder: folder)
+        #expect(release?.acquire(key) == true)
+        let child = try spawnSharing(openFileAt: release!.path(for: key))
+        defer { kill(child, SIGKILL); waitpid(child, nil, 0) }
+
+        release = nil
+
+        #expect(FileDisplayLock(folder: folder).acquire(key))
+    }
+
+    /// Starts `/bin/sleep` with this process's open file for `path` as its fd 99, so the child
+    /// shares that open file, as every child does for a moment while it is being spawned. A
+    /// `dup2` onto a different number drops close-on-exec, so the child keeps it past its exec.
+    private func spawnSharing(openFileAt path: String) throws -> pid_t {
+        var named = stat()
+        try #require(stat(path, &named) == 0)
+        let fd = try #require((0..<Int32(getdtablesize())).first { fd in
+            var open = stat()
+            return fstat(fd, &open) == 0 && open.st_dev == named.st_dev && open.st_ino == named.st_ino
+        })
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_adddup2(&actions, fd, 99)
+        var pid: pid_t = 0
+        let args: [UnsafeMutablePointer<CChar>?] = [strdup("/bin/sleep"), strdup("30"), nil]
+        defer { args.forEach { free($0) } }
+        try #require(posix_spawn(&pid, "/bin/sleep", &actions, nil, args, environ) == 0)
+        return pid
+    }
+
     @Test func uninstallRemovesTheFolderWhenNoCopyHoldsADisplay() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let release = FileDisplayLock(folder: folder)

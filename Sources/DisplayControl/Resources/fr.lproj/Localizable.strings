@@ -14,6 +14,7 @@
 "app.menu.state.light" = "%@ est allumé";
 "app.menu.state.dark" = "%@ est assombri";
 "app.menu.state.noDisplay" = "Aucun écran à assombrir";
+"app.menu.state.heldElsewhere" = "Une autre copie de Display Control assombrit cet écran";
 "app.menu.darkNow" = "Assombrir maintenant";
 "app.menu.lightNow" = "Rallumer maintenant";
 "app.display.unnamed" = "Écran";

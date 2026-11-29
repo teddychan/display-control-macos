@@ -12,7 +12,7 @@ struct FileDarkStateStoreTests {
 
         try FileDarkStateStore(folder: folder).save(saved)
 
-        #expect(FileDarkStateStore(folder: folder).load() == saved)
+        #expect(try FileDarkStateStore(folder: folder).load() == saved)
     }
 
     @Test func clearRemovesTheFileAndItsEmptyFolder() throws {
@@ -22,11 +22,19 @@ struct FileDarkStateStoreTests {
 
         try store.clear()
 
-        #expect(store.load() == nil)
+        #expect(try store.load() == nil)
         #expect(!FileManager.default.fileExists(atPath: folder.path))
     }
 
-    @Test func nothingSavedLoadsNil() {
-        #expect(FileDarkStateStore(folder: folder).load() == nil)
+    @Test func nothingSavedLoadsNil() throws {
+        #expect(try FileDarkStateStore(folder: folder).load() == nil)
+    }
+
+    @Test func aSavedStateThatCannotBeDecodedThrowsRatherThanLoadingNil() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("{\"display\":".utf8).write(to: folder.appending(path: "dark-state.json"))
+
+        #expect(throws: (any Error).self) { try FileDarkStateStore(folder: folder).load() }
     }
 }

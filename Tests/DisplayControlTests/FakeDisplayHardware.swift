@@ -18,6 +18,9 @@ final class FakeDisplayHardware: DisplayHardware {
     var failingWrite: String?
     /// Clears `failingWrite` after its first failure.
     var failOnce = false
+    /// Runs after each write that took effect, so a test can step in between two writes, as
+    /// another running copy could.
+    var afterWrite: ((Call) -> Void)?
 
     init(_ displays: [(ConnectedDisplay, DisplayState)]) {
         self.displays = displays.map(\.0)
@@ -39,6 +42,7 @@ final class FakeDisplayHardware: DisplayHardware {
         calls.append(.setAutoBrightness(display.key, on))
         guard !fails("autoBrightness") else { return false }
         states[display.key]?.autoBrightness = on
+        afterWrite?(.setAutoBrightness(display.key, on))
         return true
     }
 
@@ -46,6 +50,7 @@ final class FakeDisplayHardware: DisplayHardware {
         calls.append(.setBrightness(display.key, value))
         guard !fails("brightness") else { return false }
         states[display.key]?.brightness = value
+        afterWrite?(.setBrightness(display.key, value))
         return true
     }
 
@@ -53,6 +58,7 @@ final class FakeDisplayHardware: DisplayHardware {
         calls.append(.setGamma(display.key, table))
         guard !fails("gamma") else { return false }
         states[display.key]?.gamma = table
+        afterWrite?(.setGamma(display.key, table))
         return true
     }
 
@@ -78,15 +84,48 @@ final class FakeDarkWatch: DarkWatch {
     func check() { handler?() }
 }
 
+/// The per-display locks of every running copy, kept in memory. Each copy gets its own
+/// `FakeDisplayLock` from one shared `FakeDisplayLocks`.
+final class FakeDisplayLocks {
+    var owners: [DisplayKey: ObjectIdentifier] = [:]
+}
+
+final class FakeDisplayLock: DisplayLock {
+    let all: FakeDisplayLocks
+
+    init(_ all: FakeDisplayLocks = FakeDisplayLocks()) { self.all = all }
+
+    var held: Set<DisplayKey> { Set(all.owners.filter { $0.value == ObjectIdentifier(self) }.keys) }
+
+    func acquire(_ display: DisplayKey) -> Bool {
+        if let owner = all.owners[display], owner != ObjectIdentifier(self) { return false }
+        all.owners[display] = ObjectIdentifier(self)
+        return true
+    }
+
+    func release(_ display: DisplayKey) {
+        if all.owners[display] == ObjectIdentifier(self) { all.owners[display] = nil }
+    }
+
+    func isHeldElsewhere(_ display: DisplayKey) -> Bool {
+        all.owners[display].map { $0 != ObjectIdentifier(self) } ?? false
+    }
+}
+
 /// Saved state kept in memory, standing in for the file on disk.
 final class MemoryDarkStateStore: DarkStateStore {
     var saved: SavedDarkState?
     var failSaves = false
     var failClears = false
+    /// Loads throw while set, as a file that exists but can't be read.
+    var failLoads = false
 
     init(_ saved: SavedDarkState? = nil) { self.saved = saved }
 
-    func load() -> SavedDarkState? { saved }
+    func load() throws -> SavedDarkState? {
+        if failLoads { throw CocoaError(.fileReadNoPermission) }
+        return saved
+    }
 
     func save(_ state: SavedDarkState) throws {
         if failSaves { throw CocoaError(.fileWriteNoPermission) }

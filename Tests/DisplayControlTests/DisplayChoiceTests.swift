@@ -71,7 +71,7 @@ struct DisplayChoiceTests {
         let hardware = FakeDisplayHardware([
             (Fixtures.studio, Fixtures.studioState), (Fixtures.dell, Fixtures.dellState),
         ])
-        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), watch: FakeDarkWatch())
+        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), lock: FakeDisplayLock(), watch: FakeDarkWatch())
         let monitor = FakeInputMonitor()
         let input = LocalInputController(
             display: display, monitor: monitor, access: FakeInputMonitoringAccess(granted: true)

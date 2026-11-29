@@ -14,6 +14,7 @@
 "app.menu.state.light" = "%@ is light";
 "app.menu.state.dark" = "%@ is dark";
 "app.menu.state.noDisplay" = "No display to dim";
+"app.menu.state.heldElsewhere" = "Another copy of Display Control is dimming this display";
 "app.menu.darkNow" = "Dark Now";
 "app.menu.lightNow" = "Light Now";
 "app.display.unnamed" = "Display";

@@ -14,6 +14,7 @@
 "app.menu.state.light" = "%@: обычная яркость";
 "app.menu.state.dark" = "%@: затемнён";
 "app.menu.state.noDisplay" = "Нет дисплея для затемнения";
+"app.menu.state.heldElsewhere" = "Другая копия Display Control затемняет этот дисплей";
 "app.menu.darkNow" = "Затемнить сейчас";
 "app.menu.lightNow" = "Вернуть яркость";
 "app.display.unnamed" = "Дисплей";

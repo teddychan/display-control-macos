@@ -199,7 +199,7 @@ struct AutoDimRemoteSessionTests {
         let suite = TestSuite()
         let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
-        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore())
+        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), lock: FakeDisplayLock())
         let monitor = FakeInputMonitor()
         let input = LocalInputController(
             display: display, monitor: monitor, access: FakeInputMonitoringAccess(granted: true)

@@ -25,7 +25,7 @@ struct HardwareCheckTests {
         let folder = URL(fileURLWithPath: try #require(environment["DISPLAY_CONTROL_STATE_DIR"]))
         let hardware = SystemDisplayHardware()
         let store = FileDarkStateStore(folder: folder)
-        let controller = DisplayController(hardware: hardware, store: store)
+        let controller = DisplayController(hardware: hardware, store: store, lock: FileDisplayLock.shared())
 
         switch mode {
         case "dark", "overwrite", "hang", "autodim":
@@ -111,7 +111,7 @@ struct HardwareCheckTests {
         case "restore":
             // The script runs this only after a Dark run left a saved state; none means that
             // run never went Dark, so crash recovery wasn't exercised.
-            let saved = try #require(store.load(), "no saved state to restore")
+            let saved = try #require(try store.load(), "no saved state to restore")
             controller.lightNow()
             log("RESTORED at \(timestamp())")
             #expect(!controller.isDark)

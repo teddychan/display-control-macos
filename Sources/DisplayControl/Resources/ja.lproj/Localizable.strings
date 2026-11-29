@@ -11,7 +11,13 @@
 "app.general.languageHint" = "Display Control で使う言語を選びます。「自動」は Mac の設定に従います。";
 "app.uninstall.item.app" = "アプリとログイン項目";
 "app.uninstall.item.settings" = "すべての設定";
-"app.menu.placeholder" = "ディスプレイ操作は近日対応";
+"app.menu.state.light" = "%@ は明るい状態です";
+"app.menu.state.dark" = "%@ は暗い状態です";
+"app.menu.state.noDisplay" = "暗くできるディスプレイがありません";
+"app.menu.darkNow" = "今すぐ暗くする";
+"app.menu.lightNow" = "今すぐ明るくする";
+"app.display.unnamed" = "ディスプレイ";
 "app.whatsNew.summary" = "Display Control の最初のビルドです。";
 "app.whatsNew.added1" = "設定、ログイン時の起動、8 つの言語に対応したメニューバーアプリです。";
+"app.whatsNew.added2" = "メニューの「今すぐ暗くする」と「今すぐ明るくする」で、ディスプレイを黒くし、元の状態に戻せます。";
 "app.settings.windowTitle" = "%@ 設定";

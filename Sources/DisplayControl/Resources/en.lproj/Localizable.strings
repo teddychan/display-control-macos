@@ -11,7 +11,13 @@
 "app.general.languageHint" = "Choose the language Display Control uses. Automatic follows your Mac.";
 "app.uninstall.item.app" = "The app and its login item";
 "app.uninstall.item.settings" = "All settings";
-"app.menu.placeholder" = "Display controls coming soon";
+"app.menu.state.light" = "%@ is light";
+"app.menu.state.dark" = "%@ is dark";
+"app.menu.state.noDisplay" = "No display to dim";
+"app.menu.darkNow" = "Dark Now";
+"app.menu.lightNow" = "Light Now";
+"app.display.unnamed" = "Display";
 "app.whatsNew.summary" = "The first build of Display Control.";
 "app.whatsNew.added1" = "A menu bar app with Settings, launch at login and eight languages.";
+"app.whatsNew.added2" = "Dark Now and Light Now in the menu turn the display black and bring it back as it was.";
 "app.settings.windowTitle" = "%@ Settings";

@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let updater = DragonUpdater()
     private var statusItem: NSStatusItem?
     private let selection = SettingsSelection()
+    private let display = DisplayController(hardware: SystemDisplayHardware(), store: FileDarkStateStore.appDefault())
+    private var pendingDisplayChange: DispatchWorkItem?
 
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
@@ -65,15 +67,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // First, before anything else: a state saved by a run that crashed or was killed while
+        // Dark is restored now. macOS reset the gamma when that process died, but not the
+        // brightness or auto-brightness.
+        display.lightNow()
+
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         // Per-bundle-id autosave name so Debug and Release builds keep separate menu bar slots.
         item.autosaveName = "StatusItem-\(AppIdentity.bundleID)"
-        item.button?.image = NSImage(systemSymbolName: "display", accessibilityDescription: AppIdentity.displayName)
         item.menu = buildMenu()
         item.isVisible = model.showInMenuBar
         statusItem = item
+        updateIcon()
+
+        display.onChange = { [weak self] in self?.displayStateChanged() }
+        CGDisplayRegisterReconfigurationCallback(displayReconfigured, Unmanaged.passUnretained(self).toOpaque())
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(showInMenuBarChanged(_:)),
@@ -94,6 +104,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Quit restores the display. Uninstall ends here too: DragonKit's uninstaller terminates
+    /// the app once the bundle is in the Trash.
+    func applicationWillTerminate(_ notification: Notification) {
+        display.lightNow()
+    }
+
     /// Opening the app again (Finder, Spotlight) while it runs shows Settings, so a hidden menu
     /// bar icon never leaves the user without a way in.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -103,7 +119,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildMenu() -> NSMenu {
         StatusMenu.build(
-            appItems: StatusMenu.placeholderItems(),
+            appItems: StatusMenu.appItems(
+                menuState,
+                onDarkNow: { [weak self] in self?.display.darkNow() },
+                onLightNow: { [weak self] in self?.display.lightNow() }
+            ),
             dragon: StatusMenu.dragonConfig(
                 appName: AppIdentity.displayName,
                 isDebugBuild: DragonAbout.isDebugBuild(),
@@ -112,6 +132,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 onCheckForUpdates: { [weak self] in self?.checkForUpdates() }
             )
         )
+    }
+
+    private var menuState: StatusMenu.State {
+        StatusMenu.State(displayName: display.displayName, isDark: display.isDark, canGoDark: display.canGoDark)
+    }
+
+    private func displayStateChanged() {
+        if let menu = statusItem?.menu { StatusMenu.apply(menuState, to: menu) }
+        updateIcon()
+    }
+
+    private func updateIcon() {
+        let image = StatusIcon.image(dark: display.isDark)
+        image.accessibilityDescription = AppIdentity.displayName
+        statusItem?.button?.image = image
+    }
+
+    /// macOS sends several callbacks per change; act once, after things settle, so a display
+    /// that just came back can take brightness and gamma again.
+    fileprivate func displaysReconfigured() {
+        pendingDisplayChange?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.display.displaysChanged() }
+        pendingDisplayChange = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
     }
 
     @objc private func languageChanged() {
@@ -150,6 +194,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }
+}
+
+private func displayReconfigured(
+    _ id: CGDirectDisplayID, _ flags: CGDisplayChangeSummaryFlags, _ userInfo: UnsafeMutableRawPointer?
+) {
+    guard !flags.contains(.beginConfigurationFlag), let userInfo else { return }
+    let delegate = Unmanaged<AppDelegate>.fromOpaque(userInfo).takeUnretainedValue()
+    MainActor.assumeIsolated { delegate.displaysReconfigured() }
 }
 
 /// Host-owned Settings selection, so a menu item can open a specific pane.

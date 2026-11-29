@@ -85,20 +85,43 @@ final class FileDisplayLock: DisplayLock {
     /// Each file is removed while locked, so a copy that opened it a moment earlier finds the
     /// path gone once it gets the lock, and starts over with a new file (`lockedFile`).
     func removeUnheldFiles() {
-        // Only a real folder: through a symlink this would remove someone else's `.lock` files.
-        let type = (try? FileManager.default.attributesOfItem(atPath: folder.path))?[.type] as? FileAttributeType
-        guard type == .typeDirectory else { return }
-        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for name in files where name.hasSuffix(".lock") {
-            let path = folder.appending(path: name).path
-            let fd = open(path, O_RDWR | O_CLOEXEC | O_NOFOLLOW)
+        // Everything relative to the folder, opened once without following a symlink: through a
+        // symlink, even one swapped in midway, this would remove someone else's `.lock` files.
+        let dir = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard dir >= 0 else { return }
+        defer { close(dir) }
+        for name in Self.names(in: dir) where name.hasSuffix(".lock") {
+            let fd = openat(dir, name, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
             guard fd >= 0 else { continue }
-            if flock(fd, LOCK_EX | LOCK_NB) == 0, Self.isFile(fd, at: path) {
-                unlink(path)
+            var locked = stat()
+            var named = stat()
+            if flock(fd, LOCK_EX | LOCK_NB) == 0,
+               fstat(fd, &locked) == 0, fstatat(dir, name, &named, AT_SYMLINK_NOFOLLOW) == 0,
+               locked.st_dev == named.st_dev, locked.st_ino == named.st_ino {
+                unlinkat(dir, name, 0)
             }
             close(fd)
         }
         rmdir(folder.path)
+    }
+
+    /// The entries of the folder open as `dir`, read through a copy of the descriptor.
+    private static func names(in dir: Int32) -> [String] {
+        let copy = dup(dir)
+        guard copy >= 0 else { return [] }
+        guard let stream = fdopendir(copy) else {
+            close(copy)
+            return []
+        }
+        defer { closedir(stream) }
+        var names: [String] = []
+        while let entry = readdir(stream) {
+            var name = entry.pointee.d_name
+            names.append(withUnsafePointer(to: &name) {
+                String(cString: UnsafeRawPointer($0).assumingMemoryBound(to: CChar.self))
+            })
+        }
+        return names
     }
 
     /// The path still names the file open as `fd`.

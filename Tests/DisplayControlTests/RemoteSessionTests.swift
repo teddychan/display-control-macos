@@ -187,6 +187,7 @@ struct AutoDimRemoteSessionTests {
         let display: DisplayController
         let monitor: FakeInputMonitor
         let remote: FakeRemoteSession
+        let clock: FakeClock
         let timer: FakeAutoDimTimer
         let suite: TestSuite
 
@@ -211,7 +212,9 @@ struct AutoDimRemoteSessionTests {
             now: { clock.now }
         )
         input.refreshPermission()
-        return Rig(autoDim: autoDim, display: display, monitor: monitor, remote: remote, timer: timer, suite: suite)
+        return Rig(
+            autoDim: autoDim, display: display, monitor: monitor, remote: remote, clock: clock, timer: timer, suite: suite
+        )
     }
 
     @Test func aRemoteConnectWhileLightStillGoesDarkWhenIdlePasses() {
@@ -293,5 +296,20 @@ struct AutoDimRemoteSessionTests {
         rig.remote.isConnected = false
 
         #expect(reports == 2)
+    }
+}
+
+extension AutoDimRemoteSessionTests {
+    @Test func aRemoteChangeLeavesGoingDarkToTheIdleTimer() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        // Idle reached Dim after, but the timer hasn't fired yet (its tolerance window).
+        rig.clock.now += 5 * 60
+
+        rig.remote.isConnected = true
+        #expect(!rig.display.isDark, "a connect is never what turns the display Dark")
+
+        rig.advance(seconds: 1)
+        #expect(rig.display.isDark)
     }
 }

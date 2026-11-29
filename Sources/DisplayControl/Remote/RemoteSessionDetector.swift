@@ -11,8 +11,8 @@ protocol RemoteSessionDetecting: AnyObject {
 
 /// Polls the probe every `interval` seconds (3 by default, so a connect or disconnect shows
 /// within about 4 s with the timer's tolerance). Each poll is one process-table read, plus one
-/// `netstat` run while `screensharingd` is running, on a serial background queue. A poll that
-/// can't read keeps the last answer.
+/// `netstat` run (killed after 2 s) while `screensharingd` is running, one poll at a time on a
+/// background queue. A poll that can't read keeps the last answer.
 ///
 /// While Dark, the gamma watch keeps the app out of App Nap, so polls stay on time. While Light,
 /// App Nap may stretch them; that only delays the status, since a connect or disconnect never
@@ -24,8 +24,9 @@ final class RemoteSessionDetector: RemoteSessionDetecting {
     private let probe: RemoteSessionProbe
     private let interval: TimeInterval
     private var timer: Timer?
-    /// Serial, so polls finish and publish in the order they started.
     private let queue = DispatchQueue(label: "remote-session-probe", qos: .utility)
+    /// A probe is running on `queue`; at most one is.
+    private var probing = false
     private let log: Logger?
 
     private(set) var isConnected = false
@@ -53,12 +54,18 @@ final class RemoteSessionDetector: RemoteSessionDetecting {
         publish(probe.read())
     }
 
+    /// Skips the tick while the last probe is still running, so a slow read never queues more.
     private func pollInBackground() {
+        guard !probing else { return }
+        probing = true
         let probe = probe
         queue.async { [weak self] in
             let connected = probe.read()
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.publish(connected) }
+                MainActor.assumeIsolated {
+                    self?.probing = false
+                    self?.publish(connected)
+                }
             }
         }
     }

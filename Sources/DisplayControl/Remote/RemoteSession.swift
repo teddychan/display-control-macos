@@ -92,17 +92,25 @@ struct RemoteSessionProbe: Sendable {
         }
     }
 
-    private static func runNetstat() -> String? {
+    /// `nil` when netstat fails, takes over `timeout` seconds (it's killed), or writes anything
+    /// to stderr: it can exit 0 after failing to read the socket table, with the rows missing.
+    private static func runNetstat(timeout: TimeInterval = 2) -> String? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/netstat")
         process.arguments = ["-an", "-p", "tcp"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
+        let output = Pipe()
+        let errors = Pipe()
+        process.standardOutput = output
+        process.standardError = errors
         do { try process.run() } catch { return nil }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
+            if process.isRunning { process.terminate() }
+        }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        let diagnostics = errors.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        guard process.terminationStatus == 0 else { return nil }
+        guard process.terminationReason == .exit, process.terminationStatus == 0, diagnostics.isEmpty
+        else { return nil }
         return String(decoding: data, as: UTF8.self)
     }
 }

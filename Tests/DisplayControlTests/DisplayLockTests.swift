@@ -293,9 +293,9 @@ struct FileDisplayLockTests {
         #expect(FileDisplayLock(folder: folder).acquire(key))
     }
 
-    /// Starts `/bin/sleep` with this process's open file for `path` as its fd 99, so the child
-    /// shares that open file, as every child does for a moment while it is being spawned. A
-    /// `dup2` onto a different number drops close-on-exec, so the child keeps it past its exec.
+    /// Starts `/bin/sleep` with this process's open file for `path` inherited past its exec
+    /// despite close-on-exec, so the child shares that open file, as every child does for a
+    /// moment while it is being spawned.
     private func spawnSharing(openFileAt path: String) throws -> pid_t {
         var named = stat()
         try #require(stat(path, &named) == 0)
@@ -304,9 +304,9 @@ struct FileDisplayLockTests {
             return fstat(fd, &open) == 0 && open.st_dev == named.st_dev && open.st_ino == named.st_ino
         })
         var actions: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&actions)
+        try #require(posix_spawn_file_actions_init(&actions) == 0)
         defer { posix_spawn_file_actions_destroy(&actions) }
-        posix_spawn_file_actions_adddup2(&actions, fd, 99)
+        try #require(posix_spawn_file_actions_addinherit_np(&actions, fd) == 0)
         var pid: pid_t = 0
         let args: [UnsafeMutablePointer<CChar>?] = [strdup("/bin/sleep"), strdup("30"), nil]
         defer { args.forEach { free($0) } }

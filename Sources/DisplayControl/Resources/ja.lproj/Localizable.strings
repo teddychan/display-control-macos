@@ -27,3 +27,10 @@
 "app.permission.inputMonitoring.title" = "入力監視";
 "app.permission.inputMonitoring.detail" = "キーを押すか、トラックパッドやマウスに触れたときに、アプリがディスプレイを明るくできるようにします。入力があったことだけを確認し、入力内容を読み取ったり保存したりすることはありません。";
 "app.whatsNew.added3" = "Mac でキーを押すか、トラックパッドやマウスに触れると、ディスプレイが再び明るくなります。";
+"app.menu.autoDim" = "自動減光";
+"app.menu.state.autoDimOff" = "自動減光はオフです";
+"app.menu.state.darkDetail" = "キーかトラックパッドに触れると明るくなります";
+"app.menu.dimAfter" = "減光までの時間";
+"app.whatsNew.added4" = "自動減光は、メニューで選んだ時間（1〜60分）操作がないとディスプレイを暗くします。";
+"app.menu.state.monitorUnavailable" = "現在キーボードとトラックパッドを監視できません";
+"app.menu.state.waitingForInput" = "キーかトラックパッドに触れるとカウントを再開します";

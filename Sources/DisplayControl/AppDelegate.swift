@@ -25,6 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let inputAccess = SystemInputMonitoringAccess()
     private lazy var inputMonitoringPermission = InputMonitoringPermission.make(access: inputAccess)
     private lazy var input = LocalInputController(display: display, monitor: LocalInputMonitor(), access: inputAccess)
+    private lazy var autoDim = AutoDimController(
+        display: display, input: input, settings: model, timer: RunLoopAutoDimTimer()
+    )
     /// Re-reads Input Monitoring while Dark, so a revoke lights the display at once.
     private var permissionPoll: Timer?
     /// Logs only the device class and time of each input event, never anything typed.
@@ -88,6 +91,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Dark is restored now. macOS reset the gamma when that process died, but not the
         // brightness or auto-brightness. Skipped when another copy is running: the state is its.
         display.lightNow()
+        // Takes over the display's and the input's change callbacks, then reads the permission.
+        autoDim.onChange = { [weak self] in self?.displayStateChanged() }
+        autoDim.onInput = { [inputLog] event in
+            inputLog.debug("Local input: \(String(describing: event.deviceClass), privacy: .public) at \(event.timestamp.timeIntervalSince1970, privacy: .public)")
+        }
         input.refreshPermission()
 
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
@@ -100,11 +108,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
         updateIcon()
 
-        display.onChange = { [weak self] in self?.displayStateChanged() }
-        input.onChange = { [weak self] in self?.displayStateChanged() }
-        input.onInput = { [inputLog] event in
-            inputLog.debug("Local input: \(String(describing: event.deviceClass), privacy: .public) at \(event.timestamp.timeIntervalSince1970, privacy: .public)")
-        }
         CGDisplayRegisterReconfigurationCallback(displayReconfigured, Unmanaged.passUnretained(self).toOpaque())
 
         NotificationCenter.default.addObserver(
@@ -134,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Quit restores the display. Uninstall ends here too: DragonKit's uninstaller terminates
     /// the app once the bundle is in the Trash.
     func applicationWillTerminate(_ notification: Notification) {
-        display.lightNow()
+        autoDim.quit()
     }
 
     /// Opening the app again (Finder, Spotlight) while it runs shows Settings, so a hidden menu
@@ -149,8 +152,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             appItems: StatusMenu.appItems(
                 menuState,
                 onAllowInputMonitoring: { [weak self] in self?.allowInputMonitoring() },
-                onDarkNow: { [weak self] in self?.input.darkNow() },
-                onLightNow: { [weak self] in self?.display.lightNow() }
+                onAutoDim: { [weak self] in self?.autoDim.autoDim = $0 },
+                onDarkNow: { [weak self] in self?.autoDim.darkNow() },
+                onLightNow: { [weak self] in self?.autoDim.lightNow() },
+                onDimAfter: { [weak self] in self?.autoDim.dimAfterMinutes = $0 }
             ),
             dragon: StatusMenu.dragonConfig(
                 appName: AppIdentity.displayName,
@@ -169,13 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private var menuState: StatusMenu.State {
-        StatusMenu.State(
-            appName: AppIdentity.displayName,
-            displayName: display.displayName,
-            isDark: display.isDark,
-            canGoDark: display.canGoDark && input.isWatching,
-            needsInputMonitoring: !input.hasInputMonitoring
-        )
+        StatusMenu.State(appName: AppIdentity.displayName, status: autoDim.status)
     }
 
     private func displayStateChanged() {
@@ -209,7 +208,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateIcon() {
-        let image = StatusIcon.image(dark: display.isDark, needsInputMonitoring: !input.hasInputMonitoring)
+        let status = autoDim.status
+        let image = StatusIcon.image(
+            dark: status.isDark, autoDim: status.autoDim, needsInputMonitoring: status.needsInputMonitoring
+        )
         image.accessibilityDescription = AppIdentity.displayName
         statusItem?.button?.image = image
     }

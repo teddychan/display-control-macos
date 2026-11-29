@@ -37,25 +37,22 @@ enum StatusMenu {
     struct State: Equatable {
         /// The running bundle's name, for the permission-missing line.
         var appName: String
-        /// The chosen display's name, or `nil` when no controllable display is connected.
-        var displayName: String?
-        var isDark: Bool
-        var canGoDark: Bool
-        /// Input Monitoring is missing, so nothing could light a Dark display.
-        var needsInputMonitoring: Bool
+        var status: AutoDimStatus
     }
 
     private enum Tag: Int {
-        case stateLine = 1, darkNow, lightNow, allowInputMonitoring
+        case stateLine = 1, darkNow, lightNow, allowInputMonitoring, autoDim, dimAfter
     }
 
     /// Allow Input Monitoring… (shown only while it's missing), the disabled state line, a
-    /// separator, Dark Now and Light Now.
+    /// separator, Auto-dim, Dark Now, Light Now and the Dim After submenu.
     static func appItems(
         _ state: State,
         onAllowInputMonitoring: @escaping () -> Void,
+        onAutoDim: @escaping (Bool) -> Void,
         onDarkNow: @escaping () -> Void,
-        onLightNow: @escaping () -> Void
+        onLightNow: @escaping () -> Void,
+        onDimAfter: @escaping (Int) -> Void
     ) -> [NSMenuItem] {
         let allow = ActionMenuItem(
             title: L("app.menu.allowInputMonitoring"), symbolName: "lock.shield", handler: onAllowInputMonitoring
@@ -63,13 +60,35 @@ enum StatusMenu {
         allow.tag = Tag.allowInputMonitoring.rawValue
         let stateLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         stateLine.tag = Tag.stateLine.rawValue
+        let autoDim = ActionMenuItem(title: L("app.menu.autoDim"), symbolName: "timer", handler: {})
+        // Toggles what the menu shows, which is the state it was last given.
+        autoDim.handler = { [unowned autoDim] in onAutoDim(autoDim.state != .on) }
+        autoDim.tag = Tag.autoDim.rawValue
         let dark = ActionMenuItem(title: L("app.menu.darkNow"), symbolName: "moon.fill", handler: onDarkNow)
         dark.tag = Tag.darkNow.rawValue
         let light = ActionMenuItem(title: L("app.menu.lightNow"), symbolName: "sun.max", handler: onLightNow)
         light.tag = Tag.lightNow.rawValue
-        let items = [allow, stateLine, .separator(), dark, light]
+        let dimAfter = NSMenuItem(title: L("app.menu.dimAfter"), action: nil, keyEquivalent: "")
+        dimAfter.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: nil)
+        dimAfter.keepImageVisible()
+        dimAfter.tag = Tag.dimAfter.rawValue
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        for minutes in DimAfter.choices {
+            // The checkmark marks the current value, so the choices carry no symbol.
+            let choice = ActionMenuItem(title: minutesTitle(minutes), symbolName: nil) { onDimAfter(minutes) }
+            choice.tag = minutes
+            submenu.addItem(choice)
+        }
+        dimAfter.submenu = submenu
+        let items = [allow, stateLine, .separator(), autoDim, dark, light, dimAfter]
         update(items, with: state)
         return items
+    }
+
+    /// "1 Minute", "5 Minutes", with the shown language's plural rules.
+    static func minutesTitle(_ minutes: Int) -> String {
+        LCount("app.menu.dimAfter.minutes", minutes)
     }
 
     /// Updates the app's items in place, so an open menu follows a state change.
@@ -78,21 +97,29 @@ enum StatusMenu {
     }
 
     private static func update(_ items: [NSMenuItem], with state: State) {
+        let status = state.status
         for item in items {
             switch Tag(rawValue: item.tag) {
             case .allowInputMonitoring:
-                item.isHidden = !state.needsInputMonitoring
+                item.isHidden = !status.needsInputMonitoring
                 item.isEnabled = true
             case .stateLine:
                 item.title = stateLine(state)
-                item.subtitle = state.needsInputMonitoring
-                    ? String(format: L("app.menu.state.pausedDetail"), state.appName)
-                    : nil
+                item.subtitle = stateDetail(state)
                 item.isEnabled = false
+            case .autoDim:
+                item.state = status.autoDim ? .on : .off
+                item.isEnabled = status.autoDimEnabled
             case .darkNow:
-                item.isEnabled = state.canGoDark && !state.needsInputMonitoring
+                item.isEnabled = status.darkNowEnabled
             case .lightNow:
-                item.isEnabled = state.isDark && !state.needsInputMonitoring
+                item.isEnabled = status.lightNowEnabled
+            case .dimAfter:
+                item.isEnabled = true
+                for choice in item.submenu?.items ?? [] {
+                    choice.state = choice.tag == status.dimAfterMinutes ? .on : .off
+                    choice.isEnabled = true
+                }
             case nil:
                 break
             }
@@ -100,22 +127,45 @@ enum StatusMenu {
     }
 
     private static func stateLine(_ state: State) -> String {
-        if state.needsInputMonitoring { return L("app.menu.state.paused") }
-        guard let name = state.displayName else { return L("app.menu.state.noDisplay") }
-        return String(format: L(state.isDark ? "app.menu.state.dark" : "app.menu.state.light"), name)
+        let status = state.status
+        if status.needsInputMonitoring || !status.isWatching { return L("app.menu.state.paused") }
+        guard let name = status.displayName else { return L("app.menu.state.noDisplay") }
+        return String(format: L(status.isDark ? "app.menu.state.dark" : "app.menu.state.light"), name)
     }
+
+    private static func stateDetail(_ state: State) -> String? {
+        let status = state.status
+        if status.needsInputMonitoring {
+            return String(format: L("app.menu.state.pausedDetail"), state.appName)
+        }
+        if !status.isWatching { return L("app.menu.state.monitorUnavailable") }
+        guard status.displayName != nil else { return nil }
+        if status.isDark { return L("app.menu.state.darkDetail") }
+        if !status.autoDim { return L("app.menu.state.autoDimOff") }
+        if status.waitsForLocalInput { return L("app.menu.state.waitingForInput") }
+        return LCount("app.menu.state.lightDetail", status.dimAfterMinutes)
+    }
+}
+
+/// `L` for a string with a count, using the plural rules of the language the app shows, not
+/// the Mac's.
+@MainActor
+func LCount(_ key: String, _ count: Int) -> String {
+    String(format: L(key), locale: Locale(identifier: LocalizationManager.shared.localeIdentifier), count)
 }
 
 /// A menu item that runs a closure, with its SF Symbol kept visible on macOS 27.
 private final class ActionMenuItem: NSMenuItem {
-    private let handler: () -> Void
+    var handler: () -> Void
 
-    init(title: String, symbolName: String, handler: @escaping () -> Void) {
+    init(title: String, symbolName: String?, handler: @escaping () -> Void) {
         self.handler = handler
         super.init(title: title, action: #selector(invoke), keyEquivalent: "")
         target = self
-        image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
-        keepImageVisible()
+        if let symbolName {
+            image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
+            keepImageVisible()
+        }
     }
 
     @available(*, unavailable)

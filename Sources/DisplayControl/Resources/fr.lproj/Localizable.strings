@@ -27,3 +27,10 @@
 "app.permission.inputMonitoring.title" = "Surveillance de l'entrée";
 "app.permission.inputMonitoring.detail" = "Permet à l'app de rallumer l'écran quand vous appuyez sur une touche ou touchez le trackpad ou la souris. Elle vérifie seulement qu'une saisie a eu lieu. Elle ne lit ni ne garde jamais ce que vous tapez.";
 "app.whatsNew.added3" = "Une touche ou un contact sur le trackpad ou la souris du Mac rallume l'écran.";
+"app.menu.autoDim" = "Assombrissement automatique";
+"app.menu.state.autoDimOff" = "L'assombrissement automatique est désactivé";
+"app.menu.state.darkDetail" = "Touchez une touche ou le trackpad pour le rallumer";
+"app.menu.dimAfter" = "Assombrir après";
+"app.whatsNew.added4" = "L'assombrissement automatique éteint l'écran après le nombre de minutes d'inactivité choisi dans le menu, de 1 à 60.";
+"app.menu.state.monitorUnavailable" = "Impossible de surveiller le clavier et le trackpad pour l'instant";
+"app.menu.state.waitingForInput" = "Le décompte reprend dès que vous touchez une touche ou le trackpad";

@@ -27,3 +27,10 @@
 "app.permission.inputMonitoring.title" = "Input Monitoring";
 "app.permission.inputMonitoring.detail" = "Lets the app light the display when you press a key or touch the trackpad or mouse. It only checks that input happened. It never reads or keeps what you type.";
 "app.whatsNew.added3" = "A key press or a trackpad or mouse touch at the Mac lights the display again.";
+"app.menu.autoDim" = "Auto-dim";
+"app.menu.state.autoDimOff" = "Auto-dim is off";
+"app.menu.state.darkDetail" = "Touch a key or the trackpad to light it";
+"app.menu.dimAfter" = "Dim After";
+"app.whatsNew.added4" = "Auto-dim turns the display dark after the minutes of idle you choose in the menu, from 1 to 60.";
+"app.menu.state.monitorUnavailable" = "Can't watch the keyboard and trackpad right now";
+"app.menu.state.waitingForInput" = "Counts down again after you touch a key or the trackpad";

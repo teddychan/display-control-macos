@@ -25,6 +25,10 @@ protocol LocalInputMonitoring: AnyObject {
     /// Drops input until `date` without counting it toward coalescing, so the first input
     /// after `date` always gets through.
     func ignoreInput(until date: Date)
+    /// When the latest input arrived, coalesced away or not, on the monotonic uptime clock
+    /// (`ProcessInfo.systemUptime`); `nil` before any. Idle counts from this, so dropping
+    /// repeats never makes Idle look longer than it is.
+    var lastActivity: TimeInterval? { get }
 }
 
 /// The Input Monitoring permission, the only one the app asks for.

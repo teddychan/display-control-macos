@@ -25,8 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let inputAccess = SystemInputMonitoringAccess()
     private lazy var inputMonitoringPermission = InputMonitoringPermission.make(access: inputAccess)
     private lazy var input = LocalInputController(display: display, monitor: LocalInputMonitor(), access: inputAccess)
+    /// Logs only "connected" or "not connected", never an address.
+    private let remoteSession = RemoteSessionDetector(
+        log: Logger(subsystem: AppIdentity.bundleID, category: "remote")
+    )
     private lazy var autoDim = AutoDimController(
-        display: display, input: input, settings: model, timer: RunLoopAutoDimTimer()
+        display: display, input: input, settings: model, timer: RunLoopAutoDimTimer(), remote: remoteSession
     )
     /// Re-reads Input Monitoring while Dark, so a revoke lights the display at once.
     private var permissionPoll: Timer?
@@ -103,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             inputLog.debug("Local input: \(String(describing: event.deviceClass), privacy: .public) at \(event.timestamp.timeIntervalSince1970, privacy: .public)")
         }
         input.refreshPermission()
+        remoteSession.start()
 
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
 

@@ -26,6 +26,10 @@ struct AutoDimStatus: Equatable {
     /// Screen Sharing, a display restored on reconnect, a Dark that failed): no countdown runs
     /// until the next Local input.
     var waitsForLocalInput = false
+    /// An inbound Remote session is connected. It changes nothing on its own: Remote input never
+    /// reaches the state machine, so Dark stays Dark through the session and after it, and Idle
+    /// keeps counting from the last Local input.
+    var remoteSession = false
 
     var autoDimEnabled: Bool { !needsInputMonitoring }
     var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring }
@@ -36,7 +40,8 @@ struct AutoDimStatus: Equatable {
 /// own.
 ///
 /// Idle is the time since the last Local input, which only `LocalInputController` reports: no
-/// other input source exists here, so Injected and Remote input can never reset Idle. When Idle
+/// other input source exists here, so Injected and Remote input can never reset Idle. The remote
+/// session detector only reports whether a Remote session is connected. When Idle
 /// reaches Dim after, with Auto-dim on and Input Monitoring granted, the display goes Dark;
 /// `LocalInputController` lights it again on the next Local input.
 ///
@@ -49,6 +54,7 @@ final class AutoDimController {
     @ObservationIgnored private let input: LocalInputController
     @ObservationIgnored private let settings: SettingsModel
     @ObservationIgnored private let timer: AutoDimTimer
+    @ObservationIgnored private let remote: RemoteSessionDetecting?
     @ObservationIgnored private let now: () -> TimeInterval
     /// When the last Local input arrived (or the moment watching began).
     @ObservationIgnored private var lastInput: TimeInterval
@@ -73,12 +79,14 @@ final class AutoDimController {
         input: LocalInputController,
         settings: SettingsModel,
         timer: AutoDimTimer,
+        remote: RemoteSessionDetecting? = nil,
         now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.display = display
         self.input = input
         self.settings = settings
         self.timer = timer
+        self.remote = remote
         self.now = now
         self.lastInput = now()
         self.status = AutoDimStatus(
@@ -88,6 +96,8 @@ final class AutoDimController {
         self.status = makeStatus()
         display.onChange = { [weak self] in self?.displayChanged() }
         input.onChange = { [weak self] in self?.watchingChanged() }
+        // A connect or disconnect is not input: it only updates the status.
+        remote?.onChange = { [weak self] in self?.update() }
         input.onInput = { [weak self] event in self?.localInput(event) }
         input.wake = { [weak self, display] in
             if let self { self.wakeFromInput() } else { display.lightNow() }
@@ -214,7 +224,8 @@ final class AutoDimController {
             needsInputMonitoring: !input.hasInputMonitoring,
             canGoDark: display.canGoDark && input.isWatching,
             isWatching: input.isWatching,
-            waitsForLocalInput: reachedSinceInput && !display.isDark
+            waitsForLocalInput: reachedSinceInput && !display.isDark,
+            remoteSession: remote?.isConnected ?? false
         )
     }
 }

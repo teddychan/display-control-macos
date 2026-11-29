@@ -35,6 +35,16 @@ struct DisplayChoiceTests {
         #expect(choices.selected == Fixtures.dell.key)
     }
 
+    @Test func displaysWithTheSameNameAreNumbered() {
+        var twin = Fixtures.dell
+        twin.key.serial = 8
+        twin.displayID = 5
+
+        let choices = DisplayChoices(connected: [Fixtures.dell, Fixtures.studio, twin], chosen: nil)
+
+        #expect(choices.choices.map(\.name) == ["DELL U2723QE (1)", "Studio Display", "DELL U2723QE (2)"])
+    }
+
     @Test func nothingControllableConnectedSelectsNothing() {
         let choices = DisplayChoices(connected: [Fixtures.builtIn, Fixtures.virtual], chosen: nil)
         #expect(choices.choices.isEmpty)
@@ -121,6 +131,29 @@ struct DisplayChoiceTests {
         #expect(rig.autoDim.status.displayName == "DELL U2723QE")
         rig.autoDim.darkNow()
         #expect(rig.hardware.states[Fixtures.dell.key]?.brightness == 0)
+    }
+
+    @Test func aSwitchWaitsUntilTheDarkDisplayIsRestored() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.autoDim.darkNow()
+        rig.hardware.failingWrite = "brightness"
+
+        rig.autoDim.chooseDisplay(Fixtures.dell.key)
+
+        #expect(rig.display.isDark)
+        #expect(rig.settings.chosenDisplay == nil)
+        #expect(rig.autoDim.displayChoices.selected == Fixtures.studio.key)
+    }
+
+    @Test func choosingTheDisplayAlreadyInUseKeepsFollowingTheDefault() {
+        let rig = make()
+        defer { rig.suite.remove() }
+
+        // SwiftUI can write a picker's current value back when it rebuilds.
+        rig.autoDim.chooseDisplay(Fixtures.studio.key)
+
+        #expect(rig.settings.chosenDisplay == nil)
     }
 
     @Test func aMissingChosenDisplayIsNeverSwappedForAnother() {

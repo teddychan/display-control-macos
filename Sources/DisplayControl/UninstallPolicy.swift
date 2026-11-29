@@ -6,6 +6,10 @@ enum UninstallPolicy {
     /// could lock a file just as it is removed, without checking that it is still there, and a
     /// copy going Dark during the cleanup could find its lock briefly taken. `runningCopies` is
     /// every running copy of either build and may include this process.
+    ///
+    /// The check is a snapshot: an older build launched during the cleanup could still lock a file
+    /// just as it goes. Accepted: no release shipped before the cleanup (#49) and its inode check
+    /// came in, and the only full fix is never deleting the files, which is what #44 undoes.
     static func removesDisplayLocks(bundleExists: Bool, runningCopies: [Int32], currentPID: Int32) -> Bool {
         !bundleExists && !runningCopies.contains { $0 != currentPID }
     }

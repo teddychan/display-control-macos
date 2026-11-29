@@ -8,7 +8,8 @@ import Foundation
 /// what lets the next launch after a crash restore the display.
 final class FileDarkStateStore: DarkStateStore {
     private let folder: URL
-    private var file: URL { folder.appending(path: "dark-state.json") }
+    private static let fileName = "dark-state.json"
+    private var file: URL { folder.appending(path: Self.fileName) }
 
     init(folder: URL) {
         self.folder = folder
@@ -27,7 +28,9 @@ final class FileDarkStateStore: DarkStateStore {
     /// display first, and a state it could not restore, or can't read, stays for the next launch.
     /// Light's `clear()` already removes an empty folder; this also takes whatever else was left
     /// in it. Everything runs relative to the folder opened once without following a symlink,
-    /// and anything but plain files (a subfolder) keeps the folder.
+    /// and anything but plain files (a subfolder) keeps the folder. The state file itself is
+    /// never removed here, even when it appears after the check: a copy launched meanwhile may
+    /// just have saved it, and then the folder stays.
     func removeFolderIfNothingSaved() {
         do {
             guard try load() == nil else { return }
@@ -37,7 +40,7 @@ final class FileDarkStateStore: DarkStateStore {
         let dir = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard dir >= 0 else { return }
         defer { close(dir) }
-        for name in entryNames(ofDirectory: dir) {
+        for name in entryNames(ofDirectory: dir) where name != Self.fileName {
             unlinkat(dir, name, 0)
         }
         rmdir(folder.path)

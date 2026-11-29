@@ -16,6 +16,23 @@ enum StatusMenu {
         return menu
     }
 
+    /// The Dragon block's config. A Debug build gets no Check for Updates item, so it has no
+    /// route to the production appcast at all.
+    static func dragonConfig(
+        appName: String,
+        isDebugBuild: Bool,
+        onAbout: @escaping () -> Void,
+        onSettings: @escaping () -> Void,
+        onCheckForUpdates: @escaping () -> Void
+    ) -> DragonAppMenu.Config {
+        DragonAppMenu.Config(
+            appName: appName,
+            onAbout: onAbout,
+            onSettings: onSettings,
+            onCheckForUpdates: isDebugBuild ? nil : onCheckForUpdates
+        )
+    }
+
     /// Placeholder app items until the real menu bar UI lands.
     static func placeholderItems() -> [NSMenuItem] {
         let item = NSMenuItem(title: L("app.menu.placeholder"), action: nil, keyEquivalent: "")

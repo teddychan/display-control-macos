@@ -5,12 +5,13 @@ import DragonKit
 
 @MainActor
 struct StatusMenuTests {
-    private func config(updates: Bool = true) -> DragonAppMenu.Config {
-        DragonAppMenu.Config(
+    private func config(debug: Bool = false) -> DragonAppMenu.Config {
+        StatusMenu.dragonConfig(
             appName: "Display Control",
+            isDebugBuild: debug,
             onAbout: {},
             onSettings: {},
-            onCheckForUpdates: updates ? {} : nil
+            onCheckForUpdates: {}
         )
     }
 
@@ -33,9 +34,12 @@ struct StatusMenuTests {
         #expect(menu.items.last?.keyEquivalent == "q")
     }
 
-    @Test func debugMenuHasNoCheckForUpdates() {
-        let withUpdates = StatusMenu.build(appItems: [], dragon: config(updates: true))
-        let without = StatusMenu.build(appItems: [], dragon: config(updates: false))
-        #expect(without.items.count == withUpdates.items.count - 1)
+    @Test func debugBuildDropsOnlyCheckForUpdates() {
+        let release = StatusMenu.build(appItems: [], dragon: config(debug: false)).items.map(\.title)
+        let debug = StatusMenu.build(appItems: [], dragon: config(debug: true)).items.map(\.title)
+        let dropped = release.filter { !debug.contains($0) }
+        // Release: separator, About, Check for Updates…, Settings…, separator, Quit.
+        #expect(dropped.count == 1)
+        #expect(release.firstIndex(of: dropped[0]) == 2)
     }
 }

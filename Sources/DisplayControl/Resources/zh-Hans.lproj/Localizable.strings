@@ -8,6 +8,7 @@
 "app.general.showInMenuBar" = "在菜单栏中显示";
 "app.general.showInMenuBarHint" = "隐藏菜单栏图标。如果启动时已隐藏，将自动打开设置以便重新开启。";
 "app.general.languageSection" = "语言";
+"app.general.languageHint" = "选择 Display Control 使用的语言。“自动”跟随 Mac 的设置。";
 "app.uninstall.item.app" = "App 及其登录项";
 "app.uninstall.item.settings" = "所有设置";
 "app.menu.placeholder" = "显示器控制即将推出";

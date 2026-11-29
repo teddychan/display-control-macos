@@ -30,6 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     )
     /// Re-reads Input Monitoring while Dark, so a revoke lights the display at once.
     private var permissionPoll: Timer?
+    private let firstRun = FirstRunPermission()
+    /// The first-run Input Monitoring window, while it is open.
+    private var permissionWindow: PermissionWindowController?
+    /// Re-reads Input Monitoring while the first-run window is open, so it closes on the grant
+    /// even though the user never comes back to the app.
+    private var permissionWindowPoll: Timer?
     /// Logs only the device class and time of each input event, never anything typed.
     private let inputLog = Logger(subsystem: AppIdentity.bundleID, category: "input")
 
@@ -127,6 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if LaunchPolicy.opensSettingsAtLaunch(showInMenuBar: model.showInMenuBar) {
             settingsController.show()
         }
+        if firstRun.opensAtLaunch(granted: input.hasInputMonitoring) {
+            showPermissionWindow()
+        }
 
         // A Debug build never starts Sparkle, so it never reads the production appcast.
         if !DragonAbout.isDebugBuild() {
@@ -181,6 +190,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let menu = statusItem?.menu { StatusMenu.apply(menuState, to: menu) }
         updateIcon()
         updatePermissionPoll()
+        // Granted: the window closes by itself, and auto-dim is already running.
+        if !autoDim.status.needsInputMonitoring { permissionWindow?.close() }
+    }
+
+    private func showPermissionWindow() {
+        let window = PermissionWindowController(rootView: PermissionWindowView(
+            appName: AppIdentity.displayName,
+            autoDim: autoDim,
+            onNotNow: { [weak self] in self?.permissionWindow?.close() },
+            onOpenSettings: { [weak self] in self?.allowInputMonitoring() }
+        ))
+        // Not Now, the close button and the grant all settle it, so it never opens again.
+        window.onClose = { [weak self] in
+            guard let self else { return }
+            firstRun.settle()
+            permissionWindowPoll?.invalidate()
+            permissionWindowPoll = nil
+            permissionWindow = nil
+        }
+        permissionWindow = window
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.input.refreshPermission() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        permissionWindowPoll = timer
+        window.show()
     }
 
     private func updatePermissionPoll() {

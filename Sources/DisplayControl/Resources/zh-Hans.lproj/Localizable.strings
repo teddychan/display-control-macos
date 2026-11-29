@@ -34,3 +34,10 @@
 "app.whatsNew.added4" = "自动变暗会在闲置达到你在菜单中选择的分钟数（1 到 60）后让显示器变暗。";
 "app.menu.state.monitorUnavailable" = "暂时无法监测键盘和触控板";
 "app.menu.state.waitingForInput" = "触碰按键、触控板或鼠标后重新开始计时";
+"app.firstRun.title" = "允许输入监控";
+"app.firstRun.body" = "%1$@ 会在无人使用 Mac 时让你的 %2$@ 变暗。为了在你回来的那一刻点亮它，它需要留意你的按键和触控板触碰。";
+"app.firstRun.bodyAnyDisplay" = "%@ 会在无人使用 Mac 时让你的显示器变暗。为了在你回来的那一刻点亮它，它需要留意你的按键和触控板触碰。";
+"app.firstRun.picture" = "系统设置 › 隐私与安全性 › 输入监控，%@ 已开启";
+"app.firstRun.note" = "它只检查是否有输入，绝不读取或保存你输入的内容。在你允许之前，自动变暗会保持关闭。";
+"app.firstRun.notNow" = "以后";
+"app.firstRun.openSettings" = "打开系统设置";

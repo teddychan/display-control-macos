@@ -34,3 +34,10 @@
 "app.whatsNew.added4" = "La atenuación automática oscurece la pantalla tras los minutos de inactividad que elijas en el menú, de 1 a 60.";
 "app.menu.state.monitorUnavailable" = "No se puede vigilar el teclado ni el trackpad en este momento";
 "app.menu.state.waitingForInput" = "Vuelve a contar cuando toques una tecla, el trackpad o el ratón";
+"app.firstRun.title" = "Permitir Monitorización de entrada";
+"app.firstRun.body" = "%1$@ oscurece tu pantalla %2$@ cuando no hay nadie frente al Mac. Para iluminarla en cuanto vuelvas, necesita notar cuándo pulsas una tecla o tocas el trackpad.";
+"app.firstRun.bodyAnyDisplay" = "%@ oscurece tu pantalla cuando no hay nadie frente al Mac. Para iluminarla en cuanto vuelvas, necesita notar cuándo pulsas una tecla o tocas el trackpad.";
+"app.firstRun.picture" = "Configuración del Sistema › Privacidad y seguridad › Monitorización de entrada, con %@ activado";
+"app.firstRun.note" = "Solo comprueba que hubo actividad. Nunca lee ni guarda lo que escribes. Hasta que lo permitas, la atenuación automática seguirá desactivada.";
+"app.firstRun.notNow" = "Ahora no";
+"app.firstRun.openSettings" = "Abrir Configuración del Sistema";

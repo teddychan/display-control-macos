@@ -34,3 +34,10 @@
 "app.whatsNew.added4" = "Auto-dim turns the display dark after the minutes of idle you choose in the menu, from 1 to 60.";
 "app.menu.state.monitorUnavailable" = "Can't watch the keyboard and trackpad right now";
 "app.menu.state.waitingForInput" = "Counts down again after you touch a key, the trackpad or the mouse";
+"app.firstRun.title" = "Allow Input Monitoring";
+"app.firstRun.body" = "%1$@ turns your %2$@ dark when nobody is at the Mac. To light it the moment you're back, it needs to notice your key presses and trackpad touches.";
+"app.firstRun.bodyAnyDisplay" = "%@ turns your display dark when nobody is at the Mac. To light it the moment you're back, it needs to notice your key presses and trackpad touches.";
+"app.firstRun.picture" = "System Settings › Privacy & Security › Input Monitoring, with %@ switched on";
+"app.firstRun.note" = "It only checks that input happened. It never reads or keeps what you type. Until you allow it, auto-dim stays off.";
+"app.firstRun.notNow" = "Not Now";
+"app.firstRun.openSettings" = "Open System Settings";

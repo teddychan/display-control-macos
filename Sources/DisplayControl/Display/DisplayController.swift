@@ -60,12 +60,13 @@ final class DisplayController {
               // Another running copy may be halfway through its own Dark, brightness already 0
               // and gamma not yet zeroed. Only the copy holding the display reads it.
               lock.acquire(display.key) else { return }
+        // A copy died while Dark, maybe under the other bundle id: macOS put its gamma back, but
+        // brightness and auto-brightness are still its dark values, so what it left is the real
+        // pre-dark state. It stays as it is: rewriting it could lose it to a crash midway.
+        let inherited = lock.savedState(of: display.key)
         let record: SavedDarkState
-        if let left = lock.savedState(of: display.key) {
-            // A copy died while Dark, maybe under the other bundle id: macOS put its gamma back,
-            // but brightness and auto-brightness are still its dark values, so what it saved is
-            // the real pre-dark state.
-            record = left
+        if let inherited {
+            record = inherited
         } else {
             guard let state = hardware.readState(of: display),
                   // Saving an already-black display as the pre-dark state would make Light
@@ -78,8 +79,13 @@ final class DisplayController {
         }
         // Without a saved copy a crash could leave the display dark, so don't go Dark.
         do {
-            try lock.save(record)
-            try store.save(record)
+            if inherited == nil { try lock.save(record) }
+            do { try store.save(record) } catch {
+                // Not Dark after all: a snapshot left with the display would outlive any change
+                // the user makes before the next Dark.
+                if inherited == nil { try? lock.clearSavedState(of: display.key) }
+                throw error
+            }
         } catch {
             lock.release(display.key)
             return
@@ -121,18 +127,18 @@ final class DisplayController {
         // A state adopted after a crash: another copy may have taken the display since. Writing
         // now would undo its Dark, so wait; Quit or a display change retries.
         guard let display = connectedDisplay(for: saved), lock.acquire(saved.display) else { return }
-        // Nothing kept with the display: another copy took over the state this copy left when it
-        // died, and has already restored it. Writing it again would undo what the user set since.
-        if lock.savedState(of: saved.display) != nil {
-            // Stop at the first failed write and keep the saved state, so a retry, Quit or the
-            // next launch can still restore. Going on would break the order.
-            let state = saved.state
-            if let auto = state.autoBrightness {
-                guard hardware.setAutoBrightness(auto, on: display) else { return }
-            }
-            guard hardware.setBrightness(state.brightness, on: display),
-                  hardware.setGamma(state.gamma, on: display) else { return }
+        // The state kept with the display is the newest: after a crash, another copy may have
+        // restored this copy's state and gone Dark again since. With none kept, this copy's own
+        // is used, even though another copy may already have restored it: an old pre-dark state
+        // is a lesser harm than a panel left at brightness 0 (a build before the lock, say).
+        let state = (lock.savedState(of: saved.display) ?? saved).state
+        // Stop at the first failed write and keep the saved state, so a retry, Quit or the next
+        // launch can still restore. Going on would break the order.
+        if let auto = state.autoBrightness {
+            guard hardware.setAutoBrightness(auto, on: display) else { return }
         }
+        guard hardware.setBrightness(state.brightness, on: display),
+              hardware.setGamma(state.gamma, on: display) else { return }
         // A state left behind would make the next owner or launch reapply it over whatever the
         // user set since, so the app stays Dark until both deletes succeed.
         do {

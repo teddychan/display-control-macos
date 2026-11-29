@@ -131,16 +131,74 @@ struct DisplayLockTests {
         #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
         #expect(locks.states.isEmpty)
 
-        // Release relaunches with its stale saved state: Debug already restored it, so Release
-        // writes nothing over what the user has set since.
-        hardware.states[Fixtures.studio.key]?.brightness = 0.8
-        hardware.clearCalls()
+        // Release relaunches with its own saved state, and clears it.
         let release = copy(hardware, locks, saved: original)
         release.controller.lightNow()
 
-        #expect(hardware.calls.isEmpty)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
         #expect(!release.controller.isDark)
         #expect(release.store.saved == nil)
+    }
+
+    @Test func aTakeoverKeepsTheInheritedStateAsItIs() {
+        let original = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        locks.states[Fixtures.studio.key] = original
+        let debug = copy(hardware, locks)
+        debug.store.failSaves = true
+
+        debug.controller.darkNow()
+
+        #expect(!debug.controller.isDark)
+        #expect(locks.states[Fixtures.studio.key] == original)
+        #expect(debug.lock.held.isEmpty)
+    }
+
+    @Test func aDarkThatCannotSaveItsOwnCopyLeavesNothingWithTheDisplay() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        let debug = copy(hardware, locks)
+        debug.store.failSaves = true
+
+        debug.controller.darkNow()
+
+        #expect(locks.states.isEmpty)
+    }
+
+    @Test func aRelaunchRestoresTheNewestStateKeptWithTheDisplay() {
+        // Release crashed while Dark; Debug restored it, went Dark again at a new brightness and
+        // crashed too. Release's own saved state is now the older one.
+        let older = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        var newerState = Fixtures.studioState
+        newerState.brightness = 0.8
+        let newer = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: newerState)
+        var dark = newerState
+        dark.autoBrightness = false
+        dark.brightness = 0
+        let hardware = FakeDisplayHardware([(Fixtures.studio, dark)])
+        let locks = FakeDisplayLocks()
+        locks.states[Fixtures.studio.key] = newer
+        let release = copy(hardware, locks, saved: older)
+
+        release.controller.lightNow()
+
+        #expect(hardware.states[Fixtures.studio.key] == newerState)
+        #expect(locks.states.isEmpty)
+        #expect(release.store.saved == nil)
+    }
+
+    @Test func aStateSavedBeforeTheLockExistedIsStillRestored() {
+        let saved = SavedDarkState(display: Fixtures.studio.key, name: "Studio Display", state: Fixtures.studioState)
+        var dark = Fixtures.studioState
+        dark.autoBrightness = false
+        dark.brightness = 0
+        let hardware = FakeDisplayHardware([(Fixtures.studio, dark)])
+        let release = copy(hardware, FakeDisplayLocks(), saved: saved)
+
+        release.controller.lightNow()
+
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
     }
 }
 

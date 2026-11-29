@@ -18,11 +18,7 @@ struct DisplayControllerTests {
         let hardware = FakeDisplayHardware(displays)
         let store = MemoryDarkStateStore(saved)
         let watch = FakeDarkWatch()
-        // A copy that went Dark left its state with the display lock too.
-        let locks = FakeDisplayLocks()
-        if let saved { locks.states[saved.display] = saved }
-        let lock = FakeDisplayLock(locks)
-        return (DisplayController(hardware: hardware, store: store, lock: lock, watch: watch), hardware, store, watch)
+        return (DisplayController(hardware: hardware, store: store, lock: FakeDisplayLock(), watch: watch), hardware, store, watch)
     }
 
     private static let black = GammaTable(red: [0, 0, 0], green: [0, 0, 0], blue: [0, 0, 0])

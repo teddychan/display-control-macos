@@ -110,14 +110,22 @@ struct DisplayChoice: Equatable, Identifiable, Sendable {
 
 /// What Settings' Display popup lists and selects: the controllable displays, plus the chosen
 /// one marked unavailable while it is missing. Without a choice, the default display is
-/// selected.
+/// selected. Displays that share a name are numbered in list order, as System Settings does.
 struct DisplayChoices: Equatable, Sendable {
     var choices: [DisplayChoice]
     var selected: DisplayKey?
 
     init(connected: [ConnectedDisplay], chosen: ChosenDisplay?) {
-        choices = DisplayList.controllable(connected).map {
-            DisplayChoice(key: $0.key, name: $0.name, isAvailable: true)
+        let displays = DisplayList.controllable(connected)
+        let counts = Dictionary(displays.map { ($0.name, 1) }, uniquingKeysWith: +)
+        var seen: [String: Int] = [:]
+        choices = displays.map { display in
+            guard counts[display.name, default: 0] > 1 else {
+                return DisplayChoice(key: display.key, name: display.name, isAvailable: true)
+            }
+            let number = seen[display.name, default: 0] + 1
+            seen[display.name] = number
+            return DisplayChoice(key: display.key, name: "\(display.name) (\(number))", isAvailable: true)
         }
         guard let chosen else {
             selected = DisplayList.defaultDisplay(connected)?.key

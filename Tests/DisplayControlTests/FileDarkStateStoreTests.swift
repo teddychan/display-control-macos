@@ -30,6 +30,17 @@ struct FileDarkStateStoreTests {
         #expect(try FileDarkStateStore(folder: folder).load() == nil)
     }
 
+    @Test func aSavedStateThatCannotBeReadThrowsRatherThanLoadingNil() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = FileDarkStateStore(folder: folder)
+        try store.save(SavedDarkState(display: Fixtures.dell.key, name: "DELL", state: Fixtures.dellState))
+        let file = folder.appending(path: "dark-state.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path) }
+
+        #expect(throws: (any Error).self) { try store.load() }
+    }
+
     @Test func aSavedStateThatCannotBeDecodedThrowsRatherThanLoadingNil() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

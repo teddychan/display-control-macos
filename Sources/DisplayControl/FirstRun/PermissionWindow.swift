@@ -33,6 +33,11 @@ final class PermissionWindowController: NSObject, NSWindowDelegate {
         window.close()
     }
 
+    /// The title bar is hidden, but assistive technologies still read the window's title.
+    func languageChanged() {
+        window.title = L("app.firstRun.title")
+    }
+
     func windowWillClose(_ notification: Notification) {
         onClose?()
     }

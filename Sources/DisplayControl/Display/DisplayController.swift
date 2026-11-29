@@ -115,6 +115,7 @@ final class DisplayController {
     func noteDisplayChange() {
         if let saved, connectedDisplay(for: saved) == nil {
             needsRestore = true
+            watch.stop()
         }
     }
 

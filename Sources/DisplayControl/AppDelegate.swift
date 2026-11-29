@@ -152,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// macOS sends several callbacks per change; act once, after things settle, so a display
     /// that just came back can take brightness and gamma again.
     fileprivate func displaysReconfigured() {
+        display.noteDisplayChange()
         pendingDisplayChange?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.display.displaysChanged() }
         pendingDisplayChange = work

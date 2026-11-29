@@ -7,9 +7,10 @@ protocol DisplayHardware: AnyObject {
     func connectedDisplays() -> [ConnectedDisplay]
     /// `nil` when the display can't be read, for example because it was just unplugged.
     func readState(of display: ConnectedDisplay) -> DisplayState?
-    func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay)
-    func setBrightness(_ value: Float, on display: ConnectedDisplay)
-    func setGamma(_ table: GammaTable, on display: ConnectedDisplay)
+    /// Each write returns whether it took effect.
+    func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay) -> Bool
+    func setBrightness(_ value: Float, on display: ConnectedDisplay) -> Bool
+    func setGamma(_ table: GammaTable, on display: ConnectedDisplay) -> Bool
 }
 
 /// Where the pre-dark state lives between launches.

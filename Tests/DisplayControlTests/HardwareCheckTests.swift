@@ -51,10 +51,9 @@ struct HardwareCheckTests {
             expectSame(end, start)
 
         case "restore":
-            guard let saved = store.load() else {
-                log("nothing saved; nothing to restore")
-                return
-            }
+            // The script runs this only after a Dark run left a saved state; none means that
+            // run never went Dark, so crash recovery wasn't exercised.
+            let saved = try #require(store.load(), "no saved state to restore")
             controller.lightNow()
             log("RESTORED at \(timestamp())")
             #expect(!controller.isDark)

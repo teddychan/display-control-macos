@@ -72,7 +72,8 @@ final class SystemDisplayHardware: DisplayHardware {
                 ),
                 displayID: id,
                 name: names[id] ?? L("app.display.unnamed"),
-                canSetBrightness: canSetBrightness(id)
+                canSetBrightness: canSetBrightness(id),
+                isBuiltIn: CGDisplayIsBuiltin(id) != 0
             )
         }
     }
@@ -117,17 +118,17 @@ final class SystemDisplayHardware: DisplayHardware {
         )
     }
 
-    func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay) {
-        _ = functions?.setAutoBrightness(display.displayID, on)
+    func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay) -> Bool {
+        functions?.setAutoBrightness(display.displayID, on) == 0
     }
 
-    func setBrightness(_ value: Float, on display: ConnectedDisplay) {
-        _ = functions?.setBrightness(display.displayID, value)
+    func setBrightness(_ value: Float, on display: ConnectedDisplay) -> Bool {
+        functions?.setBrightness(display.displayID, value) == 0
     }
 
-    func setGamma(_ table: GammaTable, on display: ConnectedDisplay) {
+    func setGamma(_ table: GammaTable, on display: ConnectedDisplay) -> Bool {
         let count = min(table.red.count, table.green.count, table.blue.count)
-        guard count > 0 else { return }
-        _ = CGSetDisplayTransferByTable(display.displayID, UInt32(count), table.red, table.green, table.blue)
+        guard count > 0 else { return false }
+        return CGSetDisplayTransferByTable(display.displayID, UInt32(count), table.red, table.green, table.blue) == .success
     }
 }

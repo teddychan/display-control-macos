@@ -41,18 +41,22 @@ final class DisplayController {
         // Never overwrite the saved state with dark values.
         guard saved == nil,
               let display = DisplayList.defaultDisplay(hardware.connectedDisplays()),
-              let state = hardware.readState(of: display) else { return }
+              let state = hardware.readState(of: display),
+              // Saving an already-black display as the pre-dark state would make Light restore
+              // black, so leave it to whoever darkened it.
+              !state.gamma.isZeroed else { return }
         let record = SavedDarkState(display: display.key, name: display.name, state: state)
         // Without a saved copy a crash could leave the display dark, so don't go Dark.
         do { try store.save(record) } catch { return }
         saved = record
         darkDisplayConnected = true
 
+        // Even if a write fails the saved state stays, so Light puts back whatever changed.
         if state.autoBrightness != nil {
-            hardware.setAutoBrightness(false, on: display)
+            _ = hardware.setAutoBrightness(false, on: display)
         }
-        hardware.setBrightness(0, on: display)
-        hardware.setGamma(state.gamma.zeroed, on: display)
+        _ = hardware.setBrightness(0, on: display)
+        _ = hardware.setGamma(state.gamma.zeroed, on: display)
         onChange?()
     }
 
@@ -65,18 +69,28 @@ final class DisplayController {
             darkDisplayConnected = false
             return
         }
+        // Stop at the first failed write and keep the saved state, so a retry, Quit or the next
+        // launch can still restore. Going on would break the order.
         let state = saved.state
         if let auto = state.autoBrightness {
-            hardware.setAutoBrightness(auto, on: display)
+            guard hardware.setAutoBrightness(auto, on: display) else { return }
         }
-        hardware.setBrightness(state.brightness, on: display)
-        hardware.setGamma(state.gamma, on: display)
+        guard hardware.setBrightness(state.brightness, on: display),
+              hardware.setGamma(state.gamma, on: display) else { return }
         store.clear()
         self.saved = nil
         onChange?()
     }
 
-    /// After macOS reports a display change. Restores the Dark display only when it has just
+    /// As each display change arrives, before things settle: notes that the Dark display has
+    /// gone, so a quick unplug and return still counts as a return.
+    func noteDisplayChange() {
+        if let saved, connectedDisplay(for: saved) == nil {
+            darkDisplayConnected = false
+        }
+    }
+
+    /// After macOS reports a display change and things settle. Restores the Dark display only when it has just
     /// come back; any other change leaves it Dark.
     func displaysChanged() {
         if let saved {

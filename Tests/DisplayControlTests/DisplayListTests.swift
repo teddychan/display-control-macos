@@ -21,4 +21,15 @@ struct DisplayListTests {
         studio.canSetBrightness = false
         #expect(DisplayList.defaultDisplay([studio, Fixtures.dell]) == Fixtures.dell)
     }
+
+    @Test func builtInPanelsAreNeverListed() {
+        #expect(DisplayList.controllable([Fixtures.builtIn, Fixtures.dell]) == [Fixtures.dell])
+        #expect(DisplayList.defaultDisplay([Fixtures.builtIn]) == nil)
+    }
+
+    @Test func twinPanelsThatShareAnIdentityAreNeverListed() {
+        var twin = Fixtures.dell
+        twin.displayID = 5
+        #expect(DisplayList.controllable([Fixtures.dell, twin, Fixtures.studio]) == [Fixtures.studio])
+    }
 }

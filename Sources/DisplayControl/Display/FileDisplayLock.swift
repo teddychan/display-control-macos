@@ -3,9 +3,10 @@ import Foundation
 /// A `flock` on one empty file per display, in a folder every copy of the app shares.
 ///
 /// The kernel drops a `flock` when its process dies, so a copy that crashed or was killed never
-/// blocks another one. The lock files stay behind, and live in Application Support rather than a
-/// temporary folder: a file deleted or purged while another copy has it open would let a third
-/// copy lock a new file of the same name at the same time.
+/// blocks another one. The lock files stay behind until uninstall, and live in Application Support
+/// rather than a temporary folder: a file purged while another copy holds it would let a third
+/// copy lock a new file of the same name at the same time. Uninstall removes only the files no
+/// copy holds (`removeUnheldFiles`).
 final class FileDisplayLock: DisplayLock {
     private let folder: URL
     private var held: [DisplayKey: Int32] = [:]
@@ -49,18 +50,57 @@ final class FileDisplayLock: DisplayLock {
         return query.l_type != Int16(F_UNLCK)
     }
 
+    /// Runs between opening a lock file and locking it. Tests only.
+    var afterOpen: (() -> Void)?
+
     /// An open file descriptor holding the display's lock, or `nil` with `errno` set.
+    ///
+    /// Uninstall may remove the file between the open and the lock, and a lock on a removed file
+    /// guards nothing: the next copy creates a new file of the same name. So the lock counts only
+    /// while the path still names the locked file; otherwise it starts over with a new file.
     private func lockedFile(_ display: DisplayKey) -> Int32? {
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let fd = open(path(for: display), O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { return nil }
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
-            let error = errno
+        let path = path(for: display)
+        while true {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+            guard fd >= 0 else { return nil }
+            afterOpen?()
+            guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+                let error = errno
+                close(fd)
+                errno = error
+                return nil
+            }
+            if Self.isFile(fd, at: path) { return fd }
             close(fd)
-            errno = error
-            return nil
         }
-        return fd
+    }
+
+    /// Removes every lock file no running copy holds, then the folder once it is empty. Uninstall
+    /// runs it; another copy that has a display Dark keeps its file, and with it its lock.
+    ///
+    /// Each file is removed while locked, so a copy that opened it a moment earlier finds the
+    /// path gone once it gets the lock, and starts over with a new file (`lockedFile`).
+    func removeUnheldFiles() {
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for name in files where name.hasSuffix(".lock") {
+            let path = folder.appending(path: name).path
+            let fd = open(path, O_RDWR | O_CLOEXEC | O_NOFOLLOW)
+            guard fd >= 0 else { continue }
+            if flock(fd, LOCK_EX | LOCK_NB) == 0, Self.isFile(fd, at: path) {
+                unlink(path)
+            }
+            close(fd)
+        }
+        rmdir(folder.path)
+    }
+
+    /// The path still names the file open as `fd`.
+    private static func isFile(_ fd: Int32, at path: String) -> Bool {
+        var open = stat()
+        var named = stat()
+        guard fstat(fd, &open) == 0, lstat(path, &named) == 0 else { return false }
+        return open.st_dev == named.st_dev && open.st_ino == named.st_ino
     }
 
     func release(_ display: DisplayKey) {

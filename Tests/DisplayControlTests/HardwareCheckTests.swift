@@ -113,6 +113,12 @@ struct HardwareCheckTests {
             // run never went Dark, so crash recovery wasn't exercised.
             let saved = try #require(try store.load(), "no saved state to restore")
             controller.lightNow()
+            // A running copy of the app may hold the display for a moment: wait for it rather
+            // than exit with the restore still pending.
+            for _ in 0..<20 where controller.isDark {
+                try await Task.sleep(for: .milliseconds(500))
+                controller.lightNow()
+            }
             log("RESTORED at \(timestamp())")
             #expect(!controller.isDark)
             let display = try #require(hardware.connectedDisplays().first { $0.key == saved.display })

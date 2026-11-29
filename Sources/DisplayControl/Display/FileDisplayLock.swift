@@ -36,13 +36,17 @@ final class FileDisplayLock: DisplayLock {
         return true
     }
 
-    /// Takes the lock and lets it go at once, so another copy's Dark that lands in between finds
-    /// it held and doesn't go Dark: only ever asked for when the menu opens.
+    /// Asks with `F_GETLK`, which on macOS also reports a `flock` held through another open file,
+    /// without taking the lock: asking never makes another copy's Dark or restore find the
+    /// display held.
     func isHeldElsewhere(_ display: DisplayKey) -> Bool {
         guard held[display] == nil else { return false }
-        guard let fd = lockedFile(display) else { return errno == EWOULDBLOCK }
-        close(fd)
-        return false
+        let fd = open(path(for: display), O_RDONLY | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        var query = flock(l_start: 0, l_len: 0, l_pid: 0, l_type: Int16(F_WRLCK), l_whence: Int16(SEEK_SET))
+        guard fcntl(fd, F_GETLK, &query) == 0 else { return false }
+        return query.l_type != Int16(F_UNLCK)
     }
 
     /// An open file descriptor holding the display's lock, or `nil` with `errno` set.

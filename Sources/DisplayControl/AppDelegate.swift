@@ -298,7 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateIcon() {
         let status = autoDim.status
         let image = StatusIcon.image(
-            dark: status.isDark, autoDim: status.autoDim, needsInputMonitoring: status.needsInputMonitoring
+            dark: status.isDark, autoDim: status.autoDim, blocked: status.isBlocked
         )
         image.accessibilityDescription = AppIdentity.displayName
         statusItem?.button?.image = image

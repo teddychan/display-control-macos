@@ -22,7 +22,7 @@ final class DisplayController {
     /// A saved state exists but couldn't be read. It may hold the only record of a display left
     /// at brightness 0, so it is never taken as nothing to restore: Dark stays off (a new save
     /// would replace it) and every Dark Now, Light Now, Quit and display change reads it again.
-    private var savedStateUnread = false
+    private(set) var savedStateUnread = false
 
     /// The display picked in Settings, or `nil` for the default display. Read on every Dark Now,
     /// so a new choice applies at once.

@@ -34,6 +34,7 @@
 "app.menu.dimAfter" = "Assombrir après";
 "app.whatsNew.added4" = "L'assombrissement automatique éteint l'écran après le nombre de minutes d'inactivité choisi dans le menu, de 1 à 60.";
 "app.menu.state.monitorUnavailable" = "Impossible de surveiller le clavier et le trackpad pour l'instant";
+"app.menu.state.savedStateUnreadable" = "%@ ne parvient pas à lire les réglages enregistrés pour rétablir cet écran. Il continue d'essayer.";
 "app.menu.state.waitingForInput" = "Le décompte reprend dès que vous touchez une touche, le trackpad ou la souris";
 "app.firstRun.title" = "Autoriser la surveillance de l'entrée";
 "app.firstRun.body" = "%1$@ assombrit votre écran %2$@ quand personne n'est devant le Mac. Pour le rallumer dès votre retour, l'app doit remarquer vos frappes au clavier et vos touchers sur le trackpad.";

@@ -34,6 +34,7 @@
 "app.menu.dimAfter" = "어둡게 할 시간";
 "app.whatsNew.added4" = "자동 어둡게는 메뉴에서 고른 시간(1~60분) 동안 입력이 없으면 디스플레이를 어둡게 합니다.";
 "app.menu.state.monitorUnavailable" = "지금은 키보드와 트랙패드를 감시할 수 없음";
+"app.menu.state.savedStateUnreadable" = "%@에서 이 디스플레이를 복원하려고 저장한 설정을 읽을 수 없습니다. 계속 시도합니다.";
 "app.menu.state.waitingForInput" = "키, 트랙패드 또는 마우스를 건드리면 다시 카운트합니다";
 "app.firstRun.title" = "입력 모니터링 허용";
 "app.firstRun.body" = "%1$@은(는) Mac 앞에 아무도 없을 때 %2$@을(를) 어둡게 합니다. 돌아오는 즉시 다시 밝히려면 키 입력과 트랙패드 터치를 알아차려야 합니다.";

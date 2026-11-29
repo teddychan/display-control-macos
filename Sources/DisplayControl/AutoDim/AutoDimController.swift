@@ -35,7 +35,14 @@ struct AutoDimStatus: Equatable {
     /// Dark: Dark Now and auto-dim leave it alone (#32).
     var heldElsewhere = false
 
-    var autoDimEnabled: Bool { !needsInputMonitoring }
+    /// This copy's own saved state exists but can't be read, so auto-dim and Dark Now are paused
+    /// until a read, retried every few seconds, succeeds (#48).
+    var savedStateUnreadable = false
+
+    /// Auto-dim can't run until something outside the app changes: the menu says why and the
+    /// icon shows "!".
+    var isBlocked: Bool { needsInputMonitoring || savedStateUnreadable }
+    var autoDimEnabled: Bool { !isBlocked }
     var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring && !heldElsewhere }
     var lightNowEnabled: Bool { isDark && !needsInputMonitoring }
 }
@@ -281,7 +288,8 @@ final class AutoDimController {
             isWatching: input.isWatching,
             waitsForLocalInput: reachedSinceInput && !display.isDark,
             remoteSession: remote?.isConnected ?? false,
-            heldElsewhere: heldElsewhere && !display.isDark
+            heldElsewhere: heldElsewhere && !display.isDark,
+            savedStateUnreadable: display.savedStateUnread
         )
     }
 }

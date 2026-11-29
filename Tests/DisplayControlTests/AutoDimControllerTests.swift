@@ -57,13 +57,14 @@ struct AutoDimControllerTests {
 
     private func make(
         granted: Bool = true, hardware: FakeDisplayHardware? = nil, lock: FakeDisplayLock = FakeDisplayLock(),
+        store: MemoryDarkStateStore = MemoryDarkStateStore(),
         configure: (SettingsModel) -> Void = { _ in }
     ) -> Rig {
         let suite = TestSuite()
         let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         configure(settings)
         let hardware = hardware ?? FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
-        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), lock: lock)
+        let display = DisplayController(hardware: hardware, store: store, lock: lock)
         let monitor = FakeInputMonitor()
         let access = FakeInputMonitoringAccess(granted: granted)
         let input = LocalInputController(display: display, monitor: monitor, access: access)
@@ -77,6 +78,26 @@ struct AutoDimControllerTests {
             autoDim: autoDim, display: display, input: input, monitor: monitor, access: access,
             hardware: hardware, settings: settings, clock: clock, timer: timer, suite: suite
         )
+    }
+
+    // MARK: An unreadable saved state (#48)
+
+    @Test func anUnreadableSavedStatePausesAutoDimUntilItIsRead() {
+        let store = MemoryDarkStateStore()
+        store.failLoads = true
+        let rig = make(store: store)
+        defer { rig.suite.remove() }
+
+        #expect(rig.autoDim.status.savedStateUnreadable)
+        #expect(!rig.autoDim.status.autoDimEnabled)
+        #expect(!rig.autoDim.status.darkNowEnabled)
+
+        store.failLoads = false
+        rig.display.lightNow()
+
+        #expect(!rig.autoDim.status.savedStateUnreadable)
+        #expect(rig.autoDim.status.autoDimEnabled)
+        #expect(rig.autoDim.status.darkNowEnabled)
     }
 
     // MARK: Two running copies (#32)

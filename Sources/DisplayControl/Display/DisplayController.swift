@@ -1,3 +1,5 @@
+import Foundation
+
 /// Dark and Light for the chosen display (the default display until the user picks one).
 ///
 /// Dark saves the pre-dark state first, then turns auto-brightness off, brightness to 0 and the
@@ -25,6 +27,15 @@ final class DisplayController {
     /// The display picked in Settings, or `nil` for the default display. Read on every Dark Now,
     /// so a new choice applies at once.
     var chosenDisplay: () -> DisplayKey? = { nil }
+
+    /// Runs its closure a little later. A restore that finds the display held by another copy
+    /// (Dark there, or the other copy's menu asking for a moment) tries again through it, so a
+    /// display left at brightness 0 by a crash doesn't wait for the next input or display change.
+    var scheduleRetry: (@escaping @MainActor () -> Void) -> Void = { fire in
+        let timer = Timer(timeInterval: 2, repeats: false) { _ in MainActor.assumeIsolated { fire() } }
+        RunLoop.main.add(timer, forMode: .common)
+    }
+    private var retryPending = false
 
     /// Called after every change of `isDark`, and after a display change that may rename the
     /// state line.
@@ -89,7 +100,15 @@ final class DisplayController {
     }
 
     func darkNow() {
-        if savedStateUnread { readSavedState() }
+        if savedStateUnread {
+            readSavedState()
+            // Readable at last: a state from before a crash, so restore it rather than go Dark.
+            if saved != nil {
+                lightNow()
+                onChange?()
+                return
+            }
+        }
         // Never overwrite the saved state with dark values.
         guard saved == nil, !savedStateUnread,
               let display = target,
@@ -146,7 +165,11 @@ final class DisplayController {
         // This copy's own state from before a crash: another copy may have gone Dark on the
         // display since. Writing now would undo its Dark, so wait; Light Now, Quit or a display
         // change retries.
-        guard let display = connectedDisplay(for: saved), lock.acquire(saved.display) else { return }
+        guard let display = connectedDisplay(for: saved) else { return }
+        guard lock.acquire(saved.display) else {
+            retryRestore()
+            return
+        }
         // Stop at the first failed write and keep the saved state, so a retry, Quit or the next
         // launch can still restore. Going on would break the order.
         let state = saved.state
@@ -162,6 +185,16 @@ final class DisplayController {
         self.saved = nil
         needsRestore = false
         onChange?()
+    }
+
+    private func retryRestore() {
+        guard !retryPending else { return }
+        retryPending = true
+        scheduleRetry { [weak self] in
+            guard let self else { return }
+            retryPending = false
+            if needsRestore { lightNow() }
+        }
     }
 
     /// As each display change arrives, before things settle: notes that the Dark display has

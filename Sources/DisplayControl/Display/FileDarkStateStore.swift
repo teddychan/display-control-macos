@@ -21,8 +21,15 @@ final class FileDarkStateStore: DarkStateStore {
     }
 
     func load() throws -> SavedDarkState? {
-        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
-        return try JSONDecoder().decode(SavedDarkState.self, from: Data(contentsOf: file))
+        let data: Data
+        do {
+            data = try Data(contentsOf: file)
+        } catch CocoaError.fileReadNoSuchFile {
+            // Only a file that is certainly not there means nothing saved; a folder that can't be
+            // read right now is not the same.
+            return nil
+        }
+        return try JSONDecoder().decode(SavedDarkState.self, from: data)
     }
 
     func save(_ state: SavedDarkState) throws {

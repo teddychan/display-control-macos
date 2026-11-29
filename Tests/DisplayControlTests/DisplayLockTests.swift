@@ -113,16 +113,27 @@ struct DisplayLockTests {
         _ = other.acquire(Fixtures.studio.key)
         let relaunched = copy(hardware, locks, saved: saved)
 
+        var retries: [@MainActor () -> Void] = []
+        relaunched.controller.scheduleRetry = { retries.append($0) }
+
         relaunched.controller.lightNow()
         relaunched.controller.displaysChanged()
 
         #expect(hardware.calls.isEmpty)
         #expect(relaunched.store.saved == saved)
+        #expect(retries.count == 1)
+
+        // The retry tries again on its own and waits again while the display is still held.
+        retries.removeFirst()()
+        #expect(hardware.calls.isEmpty)
+        #expect(retries.count == 1)
 
         other.release(Fixtures.studio.key)
-        relaunched.controller.lightNow()
+        retries.removeFirst()()
         #expect(!relaunched.controller.isDark)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
         #expect(relaunched.lock.held.isEmpty)
+        #expect(retries.isEmpty)
     }
 }
 
@@ -166,13 +177,11 @@ struct UnreadableSavedStateTests {
         #expect(hardware.calls.isEmpty)
         #expect(store.saved == saved)
 
-        // Readable again: Dark Now finds the state instead of saving a new one, and Light
-        // restores it.
+        // Readable again: Dark Now finds the state and restores it instead of going Dark.
         store.failLoads = false
         controller.darkNow()
-        #expect(controller.isDark)
-        #expect(store.saved == saved)
-        controller.lightNow()
+        #expect(!controller.isDark)
+        #expect(store.saved == nil)
         #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
     }
 }

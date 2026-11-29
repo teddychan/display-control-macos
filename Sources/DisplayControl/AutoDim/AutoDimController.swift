@@ -1,0 +1,196 @@
+import Foundation
+
+/// A one-shot timer the auto-dim controller sets for the moment Idle reaches Dim after.
+@MainActor
+protocol AutoDimTimer: AnyObject {
+    /// Replaces any pending fire with one `seconds` from now.
+    func schedule(after seconds: TimeInterval, _ fire: @escaping @MainActor () -> Void)
+    func cancel()
+}
+
+/// What the menu and Settings show. One value, so every surface reads the same thing.
+struct AutoDimStatus: Equatable {
+    var isDark: Bool
+    /// The chosen display's name, or `nil` when no controllable display is connected.
+    var displayName: String?
+    var autoDim: Bool
+    var dimAfterMinutes: Int
+    /// Input Monitoring is missing, so auto-dim is paused.
+    var needsInputMonitoring: Bool
+    /// Light, with a controllable display connected.
+    var canGoDark: Bool
+
+    var autoDimEnabled: Bool { !needsInputMonitoring }
+    var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring }
+    var lightNowEnabled: Bool { isDark && !needsInputMonitoring }
+}
+
+/// The auto-dim state machine: the one place that decides when the display goes Dark on its
+/// own.
+///
+/// Idle is the time since the last Local input, which only `LocalInputController` reports: no
+/// other input source exists here, so Injected and Remote input can never reset Idle. When Idle
+/// reaches Dim after, with Auto-dim on and Input Monitoring granted, the display goes Dark;
+/// `LocalInputController` lights it again on the next Local input.
+///
+/// Times come from `now`, a monotonic clock in seconds, so setting the wall clock never moves
+/// the deadline.
+@MainActor
+@Observable
+final class AutoDimController {
+    @ObservationIgnored private let display: DisplayController
+    @ObservationIgnored private let input: LocalInputController
+    @ObservationIgnored private let settings: SettingsModel
+    @ObservationIgnored private let timer: AutoDimTimer
+    @ObservationIgnored private let now: () -> TimeInterval
+    /// When the last Local input arrived (or the moment watching began).
+    @ObservationIgnored private var lastInput: TimeInterval
+    /// Idle already reached Dim after since `lastInput`. A Dark that failed, or a Light that
+    /// came without Local input (a display coming back), doesn't go Dark again until the next
+    /// Local input.
+    @ObservationIgnored private var reachedSinceInput = false
+
+    private(set) var status: AutoDimStatus
+
+    /// Called after `status` changes, for the AppKit menu and icon.
+    @ObservationIgnored var onChange: (() -> Void)?
+    /// Called for every Local input event, before acting on it.
+    @ObservationIgnored var onInput: ((LocalInputEvent) -> Void)?
+
+    init(
+        display: DisplayController,
+        input: LocalInputController,
+        settings: SettingsModel,
+        timer: AutoDimTimer,
+        now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    ) {
+        self.display = display
+        self.input = input
+        self.settings = settings
+        self.timer = timer
+        self.now = now
+        self.lastInput = now()
+        self.status = Self.makeStatus(display: display, input: input, settings: settings)
+        display.onChange = { [weak self] in self?.update() }
+        input.onChange = { [weak self] in self?.watchingChanged() }
+        input.onInput = { [weak self] event in self?.localInput(event) }
+        update()
+    }
+
+    var autoDim: Bool {
+        get { status.autoDim }
+        set {
+            guard newValue != settings.autoDim else { return }
+            settings.autoDim = newValue
+            // Turning it on counts from the last Local input, so give that one more chance.
+            reachedSinceInput = false
+            update()
+        }
+    }
+
+    var dimAfterMinutes: Int {
+        get { status.dimAfterMinutes }
+        set {
+            guard DimAfter.valid(newValue) != settings.dimAfterMinutes else { return }
+            settings.dimAfterMinutes = newValue
+            // Counts from the last Local input, not from now.
+            reachedSinceInput = false
+            update()
+        }
+    }
+
+    func darkNow() { input.darkNow() }
+
+    func lightNow() { display.lightNow() }
+
+    /// Quit goes Light.
+    func quit() {
+        timer.cancel()
+        display.lightNow()
+    }
+
+    private func localInput(_ event: LocalInputEvent) {
+        onInput?(event)
+        lastInput = now()
+        reachedSinceInput = false
+        update()
+    }
+
+    private func watchingChanged() {
+        // Without the monitor no input was seen, so Idle starts over when watching begins,
+        // rather than going Dark the moment the user grants Input Monitoring.
+        if input.isWatching {
+            lastInput = now()
+            reachedSinceInput = false
+        }
+        update()
+    }
+
+    /// Re-reads everything, publishes the status, and sets or clears the timer.
+    private func update() {
+        let next = Self.makeStatus(display: display, input: input, settings: settings)
+        if next != status { status = next }
+        onChange?()
+        reschedule()
+    }
+
+    private var armed: Bool {
+        status.autoDim && input.isWatching && status.canGoDark && !reachedSinceInput
+    }
+
+    private func reschedule() {
+        guard armed else {
+            timer.cancel()
+            return
+        }
+        let remaining = lastInput + TimeInterval(status.dimAfterMinutes * 60) - now()
+        if remaining <= 0 {
+            timer.cancel()
+            idleReached()
+        } else {
+            timer.schedule(after: remaining) { [weak self] in self?.reschedule() }
+        }
+    }
+
+    private func idleReached() {
+        reachedSinceInput = true
+        display.darkNow()
+        // A Dark that failed leaves nothing to report; a Dark that worked already updated.
+        if !display.isDark { update() }
+    }
+
+    private static func makeStatus(
+        display: DisplayController, input: LocalInputController, settings: SettingsModel
+    ) -> AutoDimStatus {
+        AutoDimStatus(
+            isDark: display.isDark,
+            displayName: display.displayName,
+            autoDim: settings.autoDim,
+            dimAfterMinutes: settings.dimAfterMinutes,
+            needsInputMonitoring: !input.hasInputMonitoring,
+            canGoDark: display.canGoDark && input.isWatching
+        )
+    }
+}
+
+/// The real timer: a one-shot `Timer` on the main run loop in common modes, so it fires while
+/// the menu is open.
+@MainActor
+final class RunLoopAutoDimTimer: AutoDimTimer {
+    private var timer: Timer?
+
+    func schedule(after seconds: TimeInterval, _ fire: @escaping @MainActor () -> Void) {
+        cancel()
+        let timer = Timer(timeInterval: seconds, repeats: false) { _ in
+            MainActor.assumeIsolated { fire() }
+        }
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    func cancel() {
+        timer?.invalidate()
+        timer = nil
+    }
+}

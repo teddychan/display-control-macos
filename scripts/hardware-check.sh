@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# On-hardware check: darkens the default display twice, each time for at most a few seconds.
+# On-hardware check: darkens the default display three times, each time for at most a few
+# seconds.
 #
 #   1. Dark for 3 seconds, then Light; the end state must match the start.
 #   2. Dark, then the process kills itself with SIGKILL after a second (a crash), then restore
 #      from the saved state the way the next launch does, and check the end state matches the
 #      pre-dark state.
+#   3. Auto-dim on a fake clock with Dim after 1 minute goes Dark, then a fake key press lights
+#      it after 3 seconds; the end state must match the start.
 #
 # Warns with a countdown first. The EXIT trap restores auto-brightness, brightness and gamma on
 # every exit path, INT and TERM included (macOS also resets gamma when the darkening process
@@ -51,7 +54,7 @@ trap 'exit 143' TERM
 
 swift build --build-tests >/dev/null
 
-echo "The default display goes black for about 3 seconds, twice."
+echo "The default display goes black for about 3 seconds, three times."
 for n in 5 4 3 2 1; do echo "  ${n}..."; sleep 1; done
 
 echo "==> 1. Dark for 3 seconds, then Light"
@@ -64,4 +67,7 @@ if [[ ! -f "$STATE_DIR/dark-verified" ]]; then
   exit 1
 fi
 run_mode restore
+
+echo "==> 3. Auto-dim goes Dark at Dim after, then a key press lights it"
+run_mode autodim
 echo "PASSED"

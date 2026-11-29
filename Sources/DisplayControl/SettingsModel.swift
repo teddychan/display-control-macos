@@ -6,6 +6,20 @@ import DragonKit
 struct AppSettings: Codable, Sendable, Equatable {
     var launchAtLogin = true
     var showInMenuBar = true
+    var autoDim = true
+    var dimAfterMinutes = DimAfter.defaultMinutes
+}
+
+/// The Dim after choices, in minutes.
+enum DimAfter {
+    static let choices = [1, 2, 5, 10, 15, 30, 60]
+    static let defaultMinutes = 5
+
+    /// A stored value that isn't one of the choices (a hand-edited or foreign backup) reads as
+    /// the default.
+    static func valid(_ minutes: Int) -> Int {
+        choices.contains(minutes) ? minutes : defaultMinutes
+    }
 }
 
 extension Notification.Name {
@@ -50,5 +64,17 @@ final class SettingsModel {
             settings.showInMenuBar = newValue
             NotificationCenter.default.post(name: .displayControlShowInMenuBarChanged, object: newValue)
         }
+    }
+
+    /// Auto-dim on or off. Read and changed through `AutoDimController`, which acts on it.
+    var autoDim: Bool {
+        get { settings.autoDim }
+        set { settings.autoDim = newValue }
+    }
+
+    /// Minutes of Idle before Auto-dim goes Dark, always one of `DimAfter.choices`.
+    var dimAfterMinutes: Int {
+        get { DimAfter.valid(settings.dimAfterMinutes) }
+        set { settings.dimAfterMinutes = DimAfter.valid(newValue) }
     }
 }

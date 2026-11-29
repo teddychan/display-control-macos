@@ -8,6 +8,9 @@ import Testing
 /// Modes, from `DISPLAY_CONTROL_HARDWARE`:
 /// - `dark`: Dark for at most 3 seconds, then Light; the end state must match the start.
 /// - `hang`: Dark, then `kill -9` itself after a second, as a crash would.
+/// - `autodim`: Auto-dim with Dim after 1 minute on a fake clock goes Dark on the real display,
+///   then a fake key press lights it after at most 3 seconds; the end state must match the
+///   start.
 /// - `restore`: what the next launch does: restore from the saved state, then check it.
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["DISPLAY_CONTROL_HARDWARE"] != nil))
@@ -22,16 +25,39 @@ struct HardwareCheckTests {
         let controller = DisplayController(hardware: hardware, store: store)
 
         switch mode {
-        case "dark", "hang":
+        case "dark", "hang", "autodim":
             let display = try #require(DisplayList.defaultDisplay(hardware.connectedDisplays()))
             let start = try #require(hardware.readState(of: display))
             log("display \(display.name), start \(describe(start))")
 
-            controller.darkNow()
+            // Auto-dim drives the same controller through the state machine: a fake clock and a
+            // fake monitor, so only the display is real.
+            let suite = TestSuite()
+            defer { suite.remove() }
+            let clock = FakeClock()
+            let timer = FakeAutoDimTimer(clock: clock)
+            let monitor = FakeInputMonitor()
+            let input = LocalInputController(
+                display: controller, monitor: monitor, access: FakeInputMonitoringAccess(granted: true)
+            )
+            let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
+            settings.dimAfterMinutes = 1
+            let autoDim = AutoDimController(
+                display: controller, input: input, settings: settings, timer: timer, now: { clock.now }
+            )
+            if mode == "autodim" {
+                input.refreshPermission()
+                timer.advance(by: 59)
+                try #require(!controller.isDark, "went Dark before Idle reached Dim after")
+                timer.advance(by: 1)
+                try #require(autoDim.status.isDark)
+            } else {
+                controller.darkNow()
+            }
             // Kept until readback confirms the restore: Light deletes the saved state as soon as
             // its writes report success, and the script needs a copy if readback disagrees.
             let backup = folder.appending(path: "backup", directoryHint: .isDirectory)
-            if mode == "dark" {
+            if mode != "hang" {
                 try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
                 try FileManager.default.copyItem(
                     at: folder.appending(path: "dark-state.json"), to: backup.appending(path: "dark-state.json"))
@@ -54,7 +80,12 @@ struct HardwareCheckTests {
             }
 
             try await Task.sleep(for: .seconds(3))
-            controller.lightNow()
+            if mode == "autodim" {
+                monitor.send(.keyboard)
+                try #require(!autoDim.status.isDark)
+            } else {
+                controller.lightNow()
+            }
             log("LIGHT at \(timestamp())")
             let end = try #require(hardware.readState(of: display))
             log("end \(describe(end))")

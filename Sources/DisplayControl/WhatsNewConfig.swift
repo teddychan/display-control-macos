@@ -14,6 +14,7 @@ enum WhatsNewConfig {
                     L("app.whatsNew.added1"),
                     L("app.whatsNew.added2"),
                     L("app.whatsNew.added3"),
+                    L("app.whatsNew.added4"),
                 ]),
             ]
         )

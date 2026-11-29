@@ -27,3 +27,8 @@
 "app.permission.inputMonitoring.title" = "Monitorización de entrada";
 "app.permission.inputMonitoring.detail" = "Permite a la app iluminar la pantalla cuando pulsas una tecla o tocas el trackpad o el ratón. Solo comprueba que hubo actividad. Nunca lee ni guarda lo que escribes.";
 "app.whatsNew.added3" = "Pulsar una tecla o tocar el trackpad o el ratón en el Mac vuelve a iluminar la pantalla.";
+"app.menu.autoDim" = "Atenuación automática";
+"app.menu.state.autoDimOff" = "La atenuación automática está desactivada";
+"app.menu.state.darkDetail" = "Pulsa una tecla o toca el trackpad para iluminarla";
+"app.menu.dimAfter" = "Atenuar tras";
+"app.whatsNew.added4" = "La atenuación automática oscurece la pantalla tras los minutos de inactividad que elijas en el menú, de 1 a 60.";

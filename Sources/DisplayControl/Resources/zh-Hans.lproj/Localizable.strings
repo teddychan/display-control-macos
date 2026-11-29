@@ -27,3 +27,8 @@
 "app.permission.inputMonitoring.title" = "输入监控";
 "app.permission.inputMonitoring.detail" = "让 App 在你按下按键或触碰触控板、鼠标时点亮显示器。它只检查是否有输入，绝不读取或保存你输入的内容。";
 "app.whatsNew.added3" = "在 Mac 上按下按键或触碰触控板、鼠标即可重新点亮显示器。";
+"app.menu.autoDim" = "自动变暗";
+"app.menu.state.autoDimOff" = "自动变暗已关闭";
+"app.menu.state.darkDetail" = "触碰按键或触控板即可点亮";
+"app.menu.dimAfter" = "变暗时间";
+"app.whatsNew.added4" = "自动变暗会在闲置达到你在菜单中选择的分钟数（1 到 60）后让显示器变暗。";

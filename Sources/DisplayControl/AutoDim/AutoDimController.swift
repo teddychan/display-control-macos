@@ -89,6 +89,9 @@ final class AutoDimController {
         display.onChange = { [weak self] in self?.displayChanged() }
         input.onChange = { [weak self] in self?.watchingChanged() }
         input.onInput = { [weak self] event in self?.localInput(event) }
+        input.wake = { [weak self, display] in
+            if let self { self.wakeFromInput() } else { display.lightNow() }
+        }
         update()
     }
 
@@ -131,17 +134,18 @@ final class AutoDimController {
         lastInput = now()
         let wasWaiting = reachedSinceInput
         reachedSinceInput = false
-        if display.isDark {
-            // Lit here, with the flag set only for this call, so a wake that fails (the display
-            // unplugged, a write failing) never makes a later restore look like the user coming
-            // back. `LocalInputController` then finds the display Light, or retries without it.
-            lightingFromInput = true
-            display.lightNow()
-            lightingFromInput = false
-            return
-        }
-        // Otherwise nothing the status shows changes on input alone: only move the deadline.
+        // Nothing the status shows changes on input alone: only move the deadline. A Dark display
+        // is lit next, by `wakeFromInput`, and reports its own change.
         if wasWaiting { update() } else { reschedule() }
+    }
+
+    /// `LocalInputController`'s one restore attempt for a Local input while Dark. The flag is
+    /// set only for this call, so a wake that fails (the display unplugged, a write failing)
+    /// never makes a later restore look like the user coming back.
+    private func wakeFromInput() {
+        lightingFromInput = true
+        display.lightNow()
+        lightingFromInput = false
     }
 
     /// A Light that didn't follow Local input (Light Now through Screen Sharing, a restore when

@@ -28,6 +28,9 @@ final class LocalInputController {
     var onChange: (() -> Void)?
     /// Called for every event the monitor emits, before acting on it.
     var onInput: ((LocalInputEvent) -> Void)?
+    /// Lights the Dark display on Local input: the one restore attempt each input makes.
+    /// `AutoDimController` replaces it so it knows the Light followed Local input.
+    var wake: () -> Void
 
     init(
         display: DisplayController,
@@ -39,6 +42,7 @@ final class LocalInputController {
         self.monitor = monitor
         self.access = access
         self.now = now
+        self.wake = { display.lightNow() }
     }
 
     /// Reads the permission again and starts the monitor if it isn't watching yet. The user
@@ -71,6 +75,6 @@ final class LocalInputController {
 
     private func inputHappened(_ event: LocalInputEvent) {
         onInput?(event)
-        if display.isDark { display.lightNow() }
+        if display.isDark { wake() }
     }
 }

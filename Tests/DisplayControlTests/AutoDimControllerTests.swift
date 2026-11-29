@@ -415,6 +415,29 @@ struct AutoDimControllerTests {
         #expect(!rig.display.isDark)
     }
 
+    @Test func eachLocalInputMakesOneWakeAttemptAndASuccessfulOneRestartsTheCountdown() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.advance(minutes: 5)
+        #expect(rig.display.isDark)
+        rig.hardware.failingWrite = "autoBrightness"
+        rig.hardware.failOnce = true
+
+        rig.monitor.send(.keyboard)
+
+        #expect(rig.display.isDark, "one attempt per input: the failed wake isn't retried at once")
+        rig.advance(seconds: 2)
+
+        rig.monitor.send(.keyboard)
+
+        #expect(!rig.display.isDark)
+        #expect(!rig.autoDim.status.waitsForLocalInput)
+        rig.advance(seconds: 5 * 60 - 1)
+        #expect(!rig.display.isDark)
+        rig.advance(seconds: 1)
+        #expect(rig.display.isDark)
+    }
+
     @Test func localInputWhileDarkIsNotMistakenForARestore() {
         let rig = make()
         defer { rig.suite.remove() }

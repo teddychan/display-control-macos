@@ -41,3 +41,12 @@
 "app.firstRun.note" = "입력이 있었는지만 확인하며, 입력한 내용은 절대 읽거나 저장하지 않습니다. 허용하기 전까지 자동 어둡게는 꺼져 있습니다.";
 "app.firstRun.notNow" = "나중에";
 "app.firstRun.openSettings" = "시스템 설정 열기";
+"app.general.displaySection" = "디스플레이";
+"app.general.displayToDim" = "어둡게 할 디스플레이";
+"app.general.displayHint" = "Display Control이 밝기를 설정할 수 있는 연결된 디스플레이를 표시합니다.";
+"app.general.displayUnavailable" = "%@ (사용할 수 없음)";
+"app.general.autoDimSection" = "자동 어둡게";
+"app.general.autoDim" = "자동 어둡게";
+"app.general.autoDimHint" = "이 Mac에서 키를 누르거나 트랙패드나 마우스를 만질 때만 디스플레이가 켜집니다. 화면 공유와 자동화로는 켜지지 않습니다.";
+"app.general.goDarkAfter" = "어두워지기까지";
+"app.general.openPermissions" = "권한 열기";

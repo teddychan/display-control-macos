@@ -34,5 +34,21 @@
 			<string>Se oscurece tras %d minutos de inactividad</string>
 		</dict>
 	</dict>
+	<key>app.general.goDarkAfter.minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d minuto de inactividad</string>
+			<key>other</key>
+			<string>%d minutos de inactividad</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

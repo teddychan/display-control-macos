@@ -30,5 +30,19 @@
 			<string>闲置 %d 分钟后变暗</string>
 		</dict>
 	</dict>
+	<key>app.general.goDarkAfter.minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>闲置 %d 分钟</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

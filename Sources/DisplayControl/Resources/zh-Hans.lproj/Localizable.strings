@@ -41,3 +41,12 @@
 "app.firstRun.note" = "它只检查是否有输入，绝不读取或保存你输入的内容。在你允许之前，自动变暗会保持关闭。";
 "app.firstRun.notNow" = "以后";
 "app.firstRun.openSettings" = "打开系统设置";
+"app.general.displaySection" = "显示器";
+"app.general.displayToDim" = "要调暗的显示器";
+"app.general.displayHint" = "列出 Display Control 可以设置亮度的已连接显示器。";
+"app.general.displayUnavailable" = "%@（不可用）";
+"app.general.autoDimSection" = "自动变暗";
+"app.general.autoDim" = "自动变暗";
+"app.general.autoDimHint" = "只有在这台 Mac 上按键或触碰触控板、鼠标才会点亮显示器。屏幕共享和自动化操作永远不会。";
+"app.general.goDarkAfter" = "变暗时间";
+"app.general.openPermissions" = "打开权限";

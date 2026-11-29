@@ -41,3 +41,12 @@
 "app.firstRun.note" = "It only checks that input happened. It never reads or keeps what you type. Until you allow it, auto-dim stays off.";
 "app.firstRun.notNow" = "Not Now";
 "app.firstRun.openSettings" = "Open System Settings";
+"app.general.displaySection" = "Display";
+"app.general.displayToDim" = "Display to dim";
+"app.general.displayHint" = "Lists the connected displays whose brightness Display Control can set.";
+"app.general.displayUnavailable" = "%@ (unavailable)";
+"app.general.autoDimSection" = "Auto-dim";
+"app.general.autoDim" = "Auto-dim";
+"app.general.autoDimHint" = "Only key presses and trackpad or mouse touches at this Mac light the display. Screen Sharing and automation never do.";
+"app.general.goDarkAfter" = "Go dark after";
+"app.general.openPermissions" = "Open Permissions";

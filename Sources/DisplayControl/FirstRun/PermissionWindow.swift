@@ -73,6 +73,14 @@ struct PermissionWindowView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            // Granted, but the monitor couldn't open: the window stays open while it retries,
+            // and says so rather than sending the user back to a switch that is already on.
+            if !autoDim.status.needsInputMonitoring && !autoDim.status.isWatching {
+                Label(L("app.menu.state.monitorUnavailable"), systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             GlassEffectContainer {
                 HStack(spacing: 12) {
                     Button(text.notNow, action: onNotNow)

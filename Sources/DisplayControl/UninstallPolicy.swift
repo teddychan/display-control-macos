@@ -18,6 +18,11 @@ enum UninstallPolicy {
     /// only while no other copy of this build runs: that copy owns the state and may be saving
     /// it. The other build keeps its own folder, so it doesn't count. The folder itself goes only
     /// once nothing is saved (`FileDarkStateStore.removeFolderIfNothingSaved`).
+    ///
+    /// Accepted limits, since DragonKit offers no hook after a successful uninstall: a bundle moved
+    /// away while running reads as uninstalled too, and the process check is a snapshot. Neither
+    /// can remove a saved state: the most either costs is stray files in this build's own folder,
+    /// or one Dark that fails to save and so leaves the display lit.
     static func removesDarkState(bundleExists: Bool, runningCopiesOfThisBuild: [Int32], currentPID: Int32) -> Bool {
         !bundleExists && !runningCopiesOfThisBuild.contains { $0 != currentPID }
     }

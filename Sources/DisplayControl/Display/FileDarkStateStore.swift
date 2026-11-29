@@ -32,14 +32,13 @@ final class FileDarkStateStore: DarkStateStore {
     /// never removed here, even when it appears after the check: a copy launched meanwhile may
     /// just have saved it, and then the folder stays.
     func removeFolderIfNothingSaved() {
-        do {
-            guard try load() == nil else { return }
-        } catch {
-            return
-        }
         let dir = open(folder.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard dir >= 0 else { return }
         defer { close(dir) }
+        // Nothing saved only when the entry is certainly absent. Anything there, readable or not,
+        // keeps the folder, and is never opened: the check must not follow a link or block.
+        var entry = stat()
+        guard fstatat(dir, Self.fileName, &entry, AT_SYMLINK_NOFOLLOW) != 0, errno == ENOENT else { return }
         for name in entryNames(ofDirectory: dir) where name != Self.fileName {
             unlinkat(dir, name, 0)
         }

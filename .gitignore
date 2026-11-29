@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+DerivedData/
+
+# Local debug bundle assembled by scripts/run.sh.
+*.app
+
+.DS_Store

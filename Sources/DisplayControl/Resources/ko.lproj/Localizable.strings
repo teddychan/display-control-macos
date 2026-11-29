@@ -34,3 +34,12 @@
 "app.whatsNew.added4" = "자동 어둡게는 메뉴에서 고른 시간(1~60분) 동안 입력이 없으면 디스플레이를 어둡게 합니다.";
 "app.menu.state.monitorUnavailable" = "지금은 키보드와 트랙패드를 감시할 수 없음";
 "app.menu.state.waitingForInput" = "키, 트랙패드 또는 마우스를 건드리면 다시 카운트합니다";
+"app.general.displaySection" = "디스플레이";
+"app.general.displayToDim" = "어둡게 할 디스플레이";
+"app.general.displayHint" = "Display Control이 밝기를 설정할 수 있는 연결된 디스플레이를 표시합니다.";
+"app.general.displayUnavailable" = "%@ (사용할 수 없음)";
+"app.general.autoDimSection" = "자동 어둡게";
+"app.general.autoDim" = "자동 어둡게";
+"app.general.autoDimHint" = "이 Mac에서 키를 누르거나 트랙패드나 마우스를 만질 때만 디스플레이가 켜집니다. 화면 공유와 자동화로는 켜지지 않습니다.";
+"app.general.goDarkAfter" = "어두워지기까지";
+"app.general.openPermissions" = "권한 열기";

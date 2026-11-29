@@ -34,3 +34,12 @@
 "app.whatsNew.added4" = "La atenuación automática oscurece la pantalla tras los minutos de inactividad que elijas en el menú, de 1 a 60.";
 "app.menu.state.monitorUnavailable" = "No se puede vigilar el teclado ni el trackpad en este momento";
 "app.menu.state.waitingForInput" = "Vuelve a contar cuando toques una tecla, el trackpad o el ratón";
+"app.general.displaySection" = "Pantalla";
+"app.general.displayToDim" = "Pantalla que atenuar";
+"app.general.displayHint" = "Muestra las pantallas conectadas cuyo brillo puede ajustar Display Control.";
+"app.general.displayUnavailable" = "%@ (no disponible)";
+"app.general.autoDimSection" = "Atenuación automática";
+"app.general.autoDim" = "Atenuación automática";
+"app.general.autoDimHint" = "Solo las pulsaciones de teclas y los toques en el trackpad o el ratón de este Mac encienden la pantalla. Compartir pantalla y la automatización nunca lo hacen.";
+"app.general.goDarkAfter" = "Oscurecer tras";
+"app.general.openPermissions" = "Abrir Permisos";

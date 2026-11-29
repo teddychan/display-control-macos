@@ -34,3 +34,12 @@
 "app.whatsNew.added4" = "L'assombrissement automatique éteint l'écran après le nombre de minutes d'inactivité choisi dans le menu, de 1 à 60.";
 "app.menu.state.monitorUnavailable" = "Impossible de surveiller le clavier et le trackpad pour l'instant";
 "app.menu.state.waitingForInput" = "Le décompte reprend dès que vous touchez une touche, le trackpad ou la souris";
+"app.general.displaySection" = "Écran";
+"app.general.displayToDim" = "Écran à assombrir";
+"app.general.displayHint" = "Liste les écrans connectés dont Display Control peut régler la luminosité.";
+"app.general.displayUnavailable" = "%@ (indisponible)";
+"app.general.autoDimSection" = "Assombrissement automatique";
+"app.general.autoDim" = "Assombrissement automatique";
+"app.general.autoDimHint" = "Seules les frappes au clavier et les touches sur le trackpad ou la souris de ce Mac rallument l'écran. Le partage d'écran et l'automatisation ne le font jamais.";
+"app.general.goDarkAfter" = "S'assombrir après";
+"app.general.openPermissions" = "Ouvrir Autorisations";

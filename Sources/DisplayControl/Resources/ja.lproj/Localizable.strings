@@ -34,3 +34,12 @@
 "app.whatsNew.added4" = "自動減光は、メニューで選んだ時間（1〜60分）操作がないとディスプレイを暗くします。";
 "app.menu.state.monitorUnavailable" = "現在キーボードとトラックパッドを監視できません";
 "app.menu.state.waitingForInput" = "キー、トラックパッド、マウスのいずれかに触れるとカウントを再開します";
+"app.general.displaySection" = "ディスプレイ";
+"app.general.displayToDim" = "暗くするディスプレイ";
+"app.general.displayHint" = "Display Control が輝度を設定できる、接続中のディスプレイを表示します。";
+"app.general.displayUnavailable" = "%@（使用不可）";
+"app.general.autoDimSection" = "自動減光";
+"app.general.autoDim" = "自動減光";
+"app.general.autoDimHint" = "この Mac でのキー入力とトラックパッドやマウスの操作だけがディスプレイを点灯します。画面共有や自動操作では点灯しません。";
+"app.general.goDarkAfter" = "暗くなるまで";
+"app.general.openPermissions" = "アクセス権を開く";

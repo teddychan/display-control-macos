@@ -1,4 +1,4 @@
-/// Dark and Light for the default display.
+/// Dark and Light for the chosen display (the default display until the user picks one).
 ///
 /// Dark saves the pre-dark state first, then turns auto-brightness off, brightness to 0 and the
 /// gamma table to zero. Light restores auto-brightness first, then brightness, then gamma, then
@@ -14,6 +14,10 @@ final class DisplayController {
     /// hasn't happened yet: the display was unplugged or a write failed. The next display change
     /// retries it. Without it, a display change leaves a Dark display Dark.
     private var needsRestore = false
+
+    /// The display picked in Settings, or `nil` for the default display. Read on every Dark Now,
+    /// so a new choice applies at once.
+    var chosenDisplay: () -> DisplayKey? = { nil }
 
     /// Called after every change of `isDark`, and after a display change that may rename the
     /// state line.
@@ -35,9 +39,20 @@ final class DisplayController {
     /// true while the Dark display is unplugged.
     var isDark: Bool { saved != nil }
 
-    /// The display the state line names: the Dark one while Dark, else the default display.
+    /// The display the state line names: the Dark one while Dark, else the chosen display while
+    /// it is connected.
     var displayName: String? {
-        saved?.name ?? DisplayList.defaultDisplay(hardware.connectedDisplays())?.name
+        saved?.name ?? target?.name
+    }
+
+    /// Every connected display, for Settings' Display popup.
+    var connectedDisplays: [ConnectedDisplay] { hardware.connectedDisplays() }
+
+    /// The display that is Dark, while Dark.
+    var darkDisplay: DisplayKey? { saved?.display }
+
+    private var target: ConnectedDisplay? {
+        DisplayList.target(hardware.connectedDisplays(), chosen: chosenDisplay())
     }
 
     /// Dark Now applies: Light, with a controllable display connected.
@@ -46,13 +61,13 @@ final class DisplayController {
     /// before any release, and Dark Now is disabled while Input Monitoring is missing, so a local
     /// way back always exists in a shipped build.
     var canGoDark: Bool {
-        !isDark && DisplayList.defaultDisplay(hardware.connectedDisplays()) != nil
+        !isDark && target != nil
     }
 
     func darkNow() {
         // Never overwrite the saved state with dark values.
         guard saved == nil,
-              let display = DisplayList.defaultDisplay(hardware.connectedDisplays()),
+              let display = target,
               let state = hardware.readState(of: display),
               // Saving an already-black display as the pre-dark state would make Light restore
               // black, so leave it to whoever darkened it.

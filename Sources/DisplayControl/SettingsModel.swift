@@ -8,6 +8,8 @@ struct AppSettings: Codable, Sendable, Equatable {
     var showInMenuBar = true
     var autoDim = true
     var dimAfterMinutes = DimAfter.defaultMinutes
+    /// `nil` until the user picks one: Dark Now and auto-dim then use the default display.
+    var chosenDisplay: ChosenDisplay?
 }
 
 /// The Dim after choices, in minutes.
@@ -76,5 +78,12 @@ final class SettingsModel {
     var dimAfterMinutes: Int {
         get { DimAfter.valid(settings.dimAfterMinutes) }
         set { settings.dimAfterMinutes = DimAfter.valid(newValue) }
+    }
+
+    /// The display picked in Settings. Changed through `AutoDimController.chooseDisplay`, which
+    /// lights the old display first when it is Dark.
+    var chosenDisplay: ChosenDisplay? {
+        get { settings.chosenDisplay }
+        set { settings.chosenDisplay = newValue }
     }
 }

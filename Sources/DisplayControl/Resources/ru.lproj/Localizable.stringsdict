@@ -42,5 +42,25 @@
 			<string>Погаснет после %d минуты бездействия</string>
 		</dict>
 	</dict>
+	<key>app.general.goDarkAfter.minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d минута бездействия</string>
+			<key>few</key>
+			<string>%d минуты бездействия</string>
+			<key>many</key>
+			<string>%d минут бездействия</string>
+			<key>other</key>
+			<string>%d минуты бездействия</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

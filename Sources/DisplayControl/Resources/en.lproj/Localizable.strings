@@ -34,3 +34,12 @@
 "app.whatsNew.added4" = "Auto-dim turns the display dark after the minutes of idle you choose in the menu, from 1 to 60.";
 "app.menu.state.monitorUnavailable" = "Can't watch the keyboard and trackpad right now";
 "app.menu.state.waitingForInput" = "Counts down again after you touch a key, the trackpad or the mouse";
+"app.general.displaySection" = "Display";
+"app.general.displayToDim" = "Display to dim";
+"app.general.displayHint" = "Lists the connected displays whose brightness Display Control can set.";
+"app.general.displayUnavailable" = "%@ (unavailable)";
+"app.general.autoDimSection" = "Auto-dim";
+"app.general.autoDim" = "Auto-dim";
+"app.general.autoDimHint" = "Only key presses and trackpad or mouse touches at this Mac light the display. Screen Sharing and automation never do.";
+"app.general.goDarkAfter" = "Go dark after";
+"app.general.openPermissions" = "Open Permissions";

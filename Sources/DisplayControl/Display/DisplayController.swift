@@ -28,9 +28,9 @@ final class DisplayController {
     /// so a new choice applies at once.
     var chosenDisplay: () -> DisplayKey? = { nil }
 
-    /// Runs its closure a little later. A restore that finds the display held by another copy
-    /// (Dark there, or the other copy's menu asking for a moment) tries again through it, so a
-    /// display left at brightness 0 by a crash doesn't wait for the next input or display change.
+    /// Runs its closure a little later. A restore that finds the display held by another copy, or
+    /// can't read this copy's saved state yet, tries again through it, so a display left at
+    /// brightness 0 by a crash doesn't wait for the next input or display change.
     var scheduleRetry: (@escaping @MainActor () -> Void) -> Void = { fire in
         let timer = Timer(timeInterval: 2, repeats: false) { _ in MainActor.assumeIsolated { fire() } }
         RunLoop.main.add(timer, forMode: .common)
@@ -158,7 +158,13 @@ final class DisplayController {
     /// through here. With nothing saved it does nothing. The saved state is only ever applied to
     /// the display it came from; while that display is unplugged it is kept.
     func lightNow() {
-        if savedStateUnread { readSavedState() }
+        if savedStateUnread {
+            readSavedState()
+            if savedStateUnread {
+                retryRestore()
+                return
+            }
+        }
         guard let saved else { return }
         needsRestore = true
         watch.stop()
@@ -193,7 +199,7 @@ final class DisplayController {
         scheduleRetry { [weak self] in
             guard let self else { return }
             retryPending = false
-            if needsRestore { lightNow() }
+            if needsRestore || savedStateUnread { lightNow() }
         }
     }
 

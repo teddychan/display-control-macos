@@ -153,13 +153,20 @@ struct UnreadableSavedStateTests {
         let store = MemoryDarkStateStore(saved)
         store.failLoads = true
         let controller = DisplayController(hardware: hardware, store: store, lock: FakeDisplayLock(), watch: FakeDarkWatch())
+        var retries: [@MainActor () -> Void] = []
+        controller.scheduleRetry = { retries.append($0) }
 
         controller.lightNow()          // launch
         #expect(hardware.calls.isEmpty)
         #expect(store.saved == saved)
+        #expect(retries.count == 1)
+
+        // Still unreadable: keeps trying on its own.
+        retries.removeFirst()()
+        #expect(retries.count == 1)
 
         store.failLoads = false
-        controller.displaysChanged()
+        retries.removeFirst()()
 
         #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
         #expect(store.saved == nil)
@@ -257,11 +264,13 @@ struct FileDisplayLockTests {
         #expect(String(decoding: line, as: UTF8.self) == "held\n")
 
         let mine = FileDisplayLock(folder: folder)
+        #expect(mine.isHeldElsewhere(key))
         #expect(!mine.acquire(key))
 
         kill(other.processIdentifier, SIGKILL)
         other.waitUntilExit()
 
+        #expect(!mine.isHeldElsewhere(key))
         #expect(mine.acquire(key))
     }
 }

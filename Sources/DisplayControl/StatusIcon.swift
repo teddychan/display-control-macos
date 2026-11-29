@@ -1,24 +1,25 @@
 import AppKit
 
 /// The menu bar glyph: a monitor outline with a stand. Light shows an empty screen, Dark a
-/// filled one, Auto-dim off an outline with a diagonal slash, and missing Input Monitoring an
-/// outline with "!" in the screen. Needs permission wins over everything; Dark shows the filled
+/// filled one, Auto-dim off an outline with a diagonal slash, and Blocked (auto-dim can't run:
+/// Input Monitoring is missing or the saved state can't be read; the menu says which) an
+/// outline with "!" in the screen. Blocked wins over everything; Dark shows the filled
 /// screen whether Auto-dim is on or off; Auto-dim off wins over Light. SF Symbols has no filled
 /// `display`, so all are drawn here to match. A template image, so it follows the menu bar's
 /// appearance.
 enum StatusIcon {
     enum Glyph: Equatable {
-        case light, dark, autoDimOff, needsInputMonitoring
+        case light, dark, autoDimOff, blocked
     }
 
-    static func glyph(dark: Bool, autoDim: Bool = true, needsInputMonitoring: Bool = false) -> Glyph {
-        if needsInputMonitoring { return .needsInputMonitoring }
+    static func glyph(dark: Bool, autoDim: Bool = true, blocked: Bool = false) -> Glyph {
+        if blocked { return .blocked }
         if dark { return .dark }
         return autoDim ? .light : .autoDimOff
     }
 
-    static func image(dark: Bool, autoDim: Bool = true, needsInputMonitoring: Bool = false) -> NSImage {
-        image(glyph(dark: dark, autoDim: autoDim, needsInputMonitoring: needsInputMonitoring))
+    static func image(dark: Bool, autoDim: Bool = true, blocked: Bool = false) -> NSImage {
+        image(glyph(dark: dark, autoDim: autoDim, blocked: blocked))
     }
 
     static func image(_ glyph: Glyph) -> NSImage {
@@ -34,7 +35,7 @@ enum StatusIcon {
                 outline.stroke()
             }
             switch glyph {
-            case .needsInputMonitoring:
+            case .blocked:
                 // "!": a bar and a dot, centred in the screen.
                 NSBezierPath(roundedRect: NSRect(x: 8, y: 10, width: 2, height: 4), xRadius: 1, yRadius: 1).fill()
                 NSBezierPath(ovalIn: NSRect(x: 8, y: 7, width: 2, height: 2)).fill()

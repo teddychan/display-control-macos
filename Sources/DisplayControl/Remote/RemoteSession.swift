@@ -103,8 +103,10 @@ struct RemoteSessionProbe: Sendable {
         process.standardOutput = output
         process.standardError = errors
         do { try process.run() } catch { return nil }
+        // SIGKILL, not `terminate()`'s SIGTERM: it also ends a stopped process, so the pipe
+        // reads below always return and the next poll can run.
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
-            if process.isRunning { process.terminate() }
+            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
         }
         let data = output.fileHandleForReading.readDataToEndOfFile()
         let diagnostics = errors.fileHandleForReading.readDataToEndOfFile()

@@ -20,19 +20,26 @@ fi
 STATE_DIR="$(mktemp -d)"
 export DISPLAY_CONTROL_STATE_DIR="$STATE_DIR"
 
-# Prints the run's hardware lines; returns non-zero unless the run passed.
+# Prints the run's hardware lines; returns non-zero unless the run passed. An optional second
+# argument names another state folder.
 run_mode() {
   local output
-  output="$(DISPLAY_CONTROL_HARDWARE="$1" swift test --skip-build --filter HardwareCheckTests 2>&1 || true)"
+  output="$(DISPLAY_CONTROL_STATE_DIR="${2:-$STATE_DIR}" DISPLAY_CONTROL_HARDWARE="$1" swift test --skip-build --filter HardwareCheckTests 2>&1 || true)"
   printf "%s\n" "$output" | grep -E "hardware:|✘|Test run" || true
   printf "%s\n" "$output" | grep -q "Test run with .* passed"
 }
 
 cleanup() {
-  if [[ -f "$STATE_DIR/dark-state.json" ]]; then
+  # Round 1 keeps a backup until readback matches; if the saved state is gone but the backup
+  # isn't, the restore didn't read back right, so restore from the backup.
+  local from="$STATE_DIR"
+  if [[ ! -f "$STATE_DIR/dark-state.json" && -f "$STATE_DIR/backup/dark-state.json" ]]; then
+    from="$STATE_DIR/backup"
+  fi
+  if [[ -f "$from/dark-state.json" ]]; then
     echo "==> Restoring the display from the saved state"
-    if ! run_mode restore; then
-      echo "error: restore failed; saved state kept at $STATE_DIR/dark-state.json" >&2
+    if ! run_mode restore "$from"; then
+      echo "error: restore failed; saved state kept in $from" >&2
       return
     fi
   fi

@@ -51,7 +51,11 @@ final class DisplayController {
         self.store = store
         self.lock = lock
         self.watch = watch
-        if adoptSavedState { readSavedState() }
+        if adoptSavedState {
+            readSavedState()
+            // Nobody listens yet: the owner reads the state once it sets `onChange`.
+            readUnpublished = false
+        }
     }
 
     private func readSavedState() {
@@ -61,8 +65,19 @@ final class DisplayController {
         } catch {
             savedStateUnread = true
         }
-        // The menu follows both ways: a state found is Dark until restored, one still unreadable
-        // keeps Dark Now off.
+        readUnpublished = true
+    }
+
+    /// A read happened that the menu hasn't heard yet.
+    private var readUnpublished = false
+
+    /// The menu follows each read both ways: a state found is Dark until restored, one still
+    /// unreadable keeps Dark Now off. Told only once the Dark Now or Light Now that read it has
+    /// finished: told midway, auto-dim could go Dark inside a restore, and the restore would then
+    /// put back the state it just saved, a blink (#47).
+    private func publishRead() {
+        guard readUnpublished else { return }
+        readUnpublished = false
         onChange?()
     }
 
@@ -103,6 +118,7 @@ final class DisplayController {
     }
 
     func darkNow() {
+        defer { publishRead() }
         if savedStateUnread {
             readSavedState()
             // Readable at last: a state from before a crash, so restore it rather than go Dark.
@@ -161,6 +177,7 @@ final class DisplayController {
     /// through here. With nothing saved it does nothing. The saved state is only ever applied to
     /// the display it came from; while that display is unplugged it is kept.
     func lightNow() {
+        defer { publishRead() }
         if savedStateUnread {
             readSavedState()
             if savedStateUnread {

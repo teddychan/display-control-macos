@@ -57,13 +57,13 @@ struct AutoDimControllerTests {
 
     private func make(
         granted: Bool = true, hardware: FakeDisplayHardware? = nil, lock: FakeDisplayLock = FakeDisplayLock(),
-        configure: (SettingsModel) -> Void = { _ in }
+        store: MemoryDarkStateStore = MemoryDarkStateStore(), configure: (SettingsModel) -> Void = { _ in }
     ) -> Rig {
         let suite = TestSuite()
         let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         configure(settings)
         let hardware = hardware ?? FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
-        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), lock: lock)
+        let display = DisplayController(hardware: hardware, store: store, lock: lock)
         let monitor = FakeInputMonitor()
         let access = FakeInputMonitoringAccess(granted: granted)
         let input = LocalInputController(display: display, monitor: monitor, access: access)
@@ -102,6 +102,30 @@ struct AutoDimControllerTests {
         debug.autoDim.refreshHeldElsewhere()
         #expect(!debug.autoDim.status.heldElsewhere)
         #expect(debug.autoDim.status.darkNowEnabled)
+    }
+
+    @Test func aSavedStateRetryNeverLetsAutoDimGoDarkInsideTheRestore() {
+        // #47: this copy's own saved state can't be read at launch, and Idle passes Dim after
+        // before a retry finds the file gone.
+        let store = MemoryDarkStateStore()
+        store.failLoads = true
+        let rig = make(store: store) { $0.dimAfterMinutes = 1 }
+        defer { rig.suite.remove() }
+        var retries: [@MainActor () -> Void] = []
+        rig.display.scheduleRetry = { retries.append($0) }
+        rig.display.lightNow()          // launch
+        rig.advance(minutes: 2)
+        #expect(!rig.display.isDark)
+        store.failLoads = false
+
+        retries.removeFirst()()
+
+        // Dark once, after the retry, and not put back by it: no blink.
+        let brightnessWrites = rig.hardware.calls.filter { if case .setBrightness = $0 { true } else { false } }
+        #expect(brightnessWrites == [.setBrightness(Fixtures.studio.key, 0)])
+        #expect(rig.display.isDark)
+        #expect(rig.autoDim.status.isDark)
+        #expect(store.saved?.state == Fixtures.studioState)
     }
 
     @Test func aDarkNowThatFindsTheDisplayHeldSaysSoWithoutReopeningTheMenu() {

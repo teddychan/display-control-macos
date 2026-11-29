@@ -131,6 +131,19 @@ struct StatusMenuTests {
         #expect(items[0].image != nil)
     }
 
+    @Test func aMonitorThatFailedToOpenShowsAutoDimPausedWithoutAskingForThePermission() {
+        LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
+        var state = light
+        state.status.isWatching = false
+        state.status.canGoDark = false
+        let items = appItems(state)
+
+        #expect(shown(items) == [
+            "Auto-dim is paused (off)", "---", "Auto-dim", "Dark Now (off)", "Light Now (off)", "Dim After",
+        ])
+        #expect(subtitles(items) == ["Can't watch the keyboard and trackpad right now"])
+    }
+
     @Test func allowInputMonitoringRunsItsAction() {
         var ran = 0
         var state = light

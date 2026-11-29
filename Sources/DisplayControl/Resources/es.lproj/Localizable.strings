@@ -32,3 +32,4 @@
 "app.menu.state.darkDetail" = "Pulsa una tecla o toca el trackpad para iluminarla";
 "app.menu.dimAfter" = "Atenuar tras";
 "app.whatsNew.added4" = "La atenuación automática oscurece la pantalla tras los minutos de inactividad que elijas en el menú, de 1 a 60.";
+"app.menu.state.monitorUnavailable" = "No se puede vigilar el teclado ni el trackpad en este momento";

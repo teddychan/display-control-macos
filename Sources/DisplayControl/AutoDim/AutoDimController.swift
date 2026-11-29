@@ -19,6 +19,9 @@ struct AutoDimStatus: Equatable {
     var needsInputMonitoring: Bool
     /// Light, with a controllable display connected.
     var canGoDark: Bool
+    /// The input monitor is open. Granted Input Monitoring with a monitor that failed to open
+    /// still pauses auto-dim, since nothing could light the display.
+    var isWatching = true
 
     var autoDimEnabled: Bool { !needsInputMonitoring }
     var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring }
@@ -153,7 +156,9 @@ final class AutoDimController {
             timer.cancel()
             return
         }
-        let remaining = lastInput + TimeInterval(status.dimAfterMinutes * 60) - now()
+        // Input the monitor coalesced away still counts: Idle is from the very latest one.
+        let last = max(lastInput, input.lastActivity ?? lastInput)
+        let remaining = last + TimeInterval(status.dimAfterMinutes * 60) - now()
         if remaining <= 0 {
             timer.cancel()
             idleReached()
@@ -182,7 +187,8 @@ final class AutoDimController {
             autoDim: settings.autoDim,
             dimAfterMinutes: settings.dimAfterMinutes,
             needsInputMonitoring: !input.hasInputMonitoring,
-            canGoDark: display.canGoDark && input.isWatching
+            canGoDark: display.canGoDark && input.isWatching,
+            isWatching: input.isWatching
         )
     }
 }

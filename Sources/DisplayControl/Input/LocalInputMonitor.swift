@@ -9,8 +9,9 @@
 //   Sharing input never reach it. Devices flagged as virtual HID devices are skipped.
 // - Opens them without seizing, so input is observed, never consumed or delayed. The waking
 //   key reaches the frontmost app as usual.
-// - On each input value, ignores the value entirely and emits one `LocalInputEvent`: the
-//   device class (keyboard or pointer) and the time. Nothing else leaves this file.
+// - On each input value, ignores the value entirely, notes the time in `lastActivity`, and
+//   emits one `LocalInputEvent`: the device class (keyboard or pointer) and the time. Nothing
+//   else leaves this file.
 //
 // What this file, and the rest of the app, must never call or use (a unit test scans the
 // sources for these):
@@ -36,6 +37,7 @@ final class LocalInputMonitor: LocalInputMonitoring {
     private var sinks: [Sink] = []
     private var coalescer = InputCoalescer(interval: 1)
     private var onInput: ((LocalInputEvent) -> Void)?
+    private(set) var lastActivity: TimeInterval?
 
     func start(onInput: @escaping (LocalInputEvent) -> Void) -> Bool {
         stop()
@@ -74,6 +76,7 @@ final class LocalInputMonitor: LocalInputMonitoring {
     }
 
     fileprivate func inputHappened(_ deviceClass: InputDeviceClass) {
+        lastActivity = ProcessInfo.processInfo.systemUptime
         let now = Date()
         guard coalescer.admit(deviceClass, at: now) else { return }
         onInput?(LocalInputEvent(deviceClass: deviceClass, timestamp: now))

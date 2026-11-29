@@ -122,6 +122,21 @@ struct AutoDimControllerTests {
         #expect(rig.display.isDark)
     }
 
+    @Test func inputCoalescedAwayStillPostponesDark() {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.advance(minutes: 1)
+        // A pointer movement the monitor dropped as a repeat of an earlier one.
+        rig.monitor.lastActivity = rig.clock.now
+
+        rig.advance(seconds: 4 * 60)
+        #expect(!rig.display.isDark)
+        rig.advance(seconds: 59)
+        #expect(!rig.display.isDark)
+        rig.advance(seconds: 1)
+        #expect(rig.display.isDark)
+    }
+
     // MARK: Dark to Light
 
     @Test(arguments: [InputDeviceClass.keyboard, .pointer])
@@ -308,6 +323,8 @@ struct AutoDimControllerTests {
 
         #expect(!display.isDark)
         #expect(!autoDim.status.darkNowEnabled)
+        #expect(!autoDim.status.isWatching)
+        #expect(!autoDim.status.needsInputMonitoring)
     }
 
     // MARK: Quit

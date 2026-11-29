@@ -32,3 +32,4 @@
 "app.menu.state.darkDetail" = "觸碰按鍵或觸控板即可點亮";
 "app.menu.dimAfter" = "變暗時間";
 "app.whatsNew.added4" = "自動變暗會在閒置達到你在選單中選擇的分鐘數（1 到 60）後讓顯示器變暗。";
+"app.menu.state.monitorUnavailable" = "暫時無法監測鍵盤和觸控板";

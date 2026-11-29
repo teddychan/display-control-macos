@@ -32,3 +32,4 @@
 "app.menu.state.darkDetail" = "Touch a key or the trackpad to light it";
 "app.menu.dimAfter" = "Dim After";
 "app.whatsNew.added4" = "Auto-dim turns the display dark after the minutes of idle you choose in the menu, from 1 to 60.";
+"app.menu.state.monitorUnavailable" = "Can't watch the keyboard and trackpad right now";

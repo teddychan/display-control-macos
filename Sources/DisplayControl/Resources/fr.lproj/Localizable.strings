@@ -32,3 +32,4 @@
 "app.menu.state.darkDetail" = "Touchez une touche ou le trackpad pour le rallumer";
 "app.menu.dimAfter" = "Assombrir après";
 "app.whatsNew.added4" = "L'assombrissement automatique éteint l'écran après le nombre de minutes d'inactivité choisi dans le menu, de 1 à 60.";
+"app.menu.state.monitorUnavailable" = "Impossible de surveiller le clavier et le trackpad pour l'instant";

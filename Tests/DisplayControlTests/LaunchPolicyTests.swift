@@ -15,4 +15,13 @@ struct LaunchPolicyTests {
         #expect(defaults.launchAtLogin)
         #expect(defaults.showInMenuBar)
     }
+
+    @Test func aLoneCopyAdoptsTheSavedDisplayState() {
+        #expect(LaunchPolicy.adoptsSavedDisplayState(runningCopies: [42], currentPID: 42))
+        #expect(LaunchPolicy.adoptsSavedDisplayState(runningCopies: [], currentPID: 42))
+    }
+
+    @Test func anotherRunningCopyKeepsItsSavedDisplayState() {
+        #expect(!LaunchPolicy.adoptsSavedDisplayState(runningCopies: [42, 7], currentPID: 42))
+    }
 }

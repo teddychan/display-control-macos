@@ -18,10 +18,12 @@ final class DisplayController {
     /// state line.
     var onChange: (() -> Void)?
 
-    init(hardware: DisplayHardware, store: DarkStateStore) {
+    /// `adoptSavedState` is false when another running copy owns the saved state
+    /// (`LaunchPolicy.adoptsSavedDisplayState`).
+    init(hardware: DisplayHardware, store: DarkStateStore, adoptSavedState: Bool = true) {
         self.hardware = hardware
         self.store = store
-        self.saved = store.load()
+        self.saved = adoptSavedState ? store.load() : nil
     }
 
     /// Dark from the app's point of view: a pre-dark state is saved and not yet restored. Stays
@@ -34,6 +36,10 @@ final class DisplayController {
     }
 
     /// Dark Now applies: Light, with a controllable display connected.
+    ///
+    /// Not withheld when the Dark display is the only screen: key and trackpad wake (#14) ships
+    /// before any release, and Dark Now is disabled while Input Monitoring is missing, so a local
+    /// way back always exists in a shipped build.
     var canGoDark: Bool {
         !isDark && DisplayList.defaultDisplay(hardware.connectedDisplays()) != nil
     }

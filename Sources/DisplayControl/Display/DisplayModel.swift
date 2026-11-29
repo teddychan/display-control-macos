@@ -62,6 +62,10 @@ enum DisplayList {
     /// identity is unique. Two panels reporting the same vendor, model and serial (no serial at
     /// all, say) can't be told apart, so saved state could land on the wrong one: neither is
     /// listed.
+    ///
+    /// Panels with no serial are still listed. A serial-less panel swapped for an identical one
+    /// gets that model's pre-dark values restored, which is harmless; refusing serial-less
+    /// displays would lock out valid panels.
     static func controllable(_ displays: [ConnectedDisplay]) -> [ConnectedDisplay] {
         let candidates = displays.filter { $0.canSetBrightness && !$0.isBuiltIn }
         let counts = Dictionary(candidates.map { ($0.key, 1) }, uniquingKeysWith: +)

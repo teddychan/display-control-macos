@@ -79,8 +79,15 @@ fi
 stamp_bool SUEnableAutomaticChecks false
 stamp_bool SUAutomaticallyUpdate false
 
-# SwiftPM resource bundles (the kit's and the app's strings) go in Contents/Resources.
-cp -R "$BIN_DIR"/*.bundle "$APP/Contents/Resources/" 2>/dev/null || true
+# SwiftPM resource bundles (the app's and the kit's strings) go in Contents/Resources. Both
+# are required; a missing one fails the script before the installed copy is replaced.
+for RESOURCE_BUNDLE in DisplayControl_DisplayControl.bundle DragonKit_DragonKit.bundle; do
+  if [[ ! -d "$BIN_DIR/$RESOURCE_BUNDLE" ]]; then
+    echo "error: $RESOURCE_BUNDLE not found in $BIN_DIR" >&2
+    exit 1
+  fi
+  cp -R "$BIN_DIR/$RESOURCE_BUNDLE" "$APP/Contents/Resources/"
+done
 
 # Sparkle.framework, linked by DragonKitUpdates, so the moved app can load it. SwiftPM copies
 # it next to the binary.

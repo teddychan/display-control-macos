@@ -14,3 +14,4 @@
 "app.menu.placeholder" = "ディスプレイ操作は近日対応";
 "app.whatsNew.summary" = "Display Control の最初のビルドです。";
 "app.whatsNew.added1" = "設定、ログイン時の起動、8 つの言語に対応したメニューバーアプリです。";
+"app.settings.windowTitle" = "%@ 設定";

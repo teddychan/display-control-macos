@@ -16,10 +16,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
     }
 
+    private var settingsControllerCreated = false
+    private var settingsTitle: String {
+        String(format: L("app.settings.windowTitle"), AppIdentity.displayName)
+    }
+
     private lazy var settingsController: DragonSettingsWindowController = {
         if selection.paneID == nil { selection.paneID = "general" }
+        settingsControllerCreated = true
         return DragonSettingsWindowController(
-            title: "\(AppIdentity.displayName) Settings",
+            title: settingsTitle,
             rootView: SettingsRoot(
                 appName: AppIdentity.displayName,
                 panesBuilder: { [weak self] in self?.settingsPanes ?? [] },
@@ -110,6 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func languageChanged() {
         statusItem?.menu = buildMenu()
+        if settingsControllerCreated {
+            settingsController.window?.title = settingsTitle
+        }
     }
 
     @objc private func showInMenuBarChanged(_ note: Notification) {

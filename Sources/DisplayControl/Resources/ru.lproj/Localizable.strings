@@ -14,3 +14,4 @@
 "app.menu.placeholder" = "Управление дисплеем появится позже";
 "app.whatsNew.summary" = "Первая сборка Display Control.";
 "app.whatsNew.added1" = "Приложение в строке меню с настройками, запуском при входе и восемью языками.";
+"app.settings.windowTitle" = "Настройки %@";

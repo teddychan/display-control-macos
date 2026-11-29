@@ -14,3 +14,4 @@
 "app.menu.placeholder" = "Controles de pantalla próximamente";
 "app.whatsNew.summary" = "La primera versión de Display Control.";
 "app.whatsNew.added1" = "Una app de la barra de menús con Ajustes, apertura al iniciar sesión y ocho idiomas.";
+"app.settings.windowTitle" = "Ajustes de %@";

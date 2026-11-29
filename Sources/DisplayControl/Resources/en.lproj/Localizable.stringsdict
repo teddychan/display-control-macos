@@ -34,5 +34,21 @@
 			<string>Goes dark after %d minutes idle</string>
 		</dict>
 	</dict>
+	<key>app.general.goDarkAfter.minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d minute idle</string>
+			<key>other</key>
+			<string>%d minutes idle</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

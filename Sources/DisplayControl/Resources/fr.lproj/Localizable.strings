@@ -41,3 +41,12 @@
 "app.firstRun.note" = "Elle vérifie seulement qu'une saisie a eu lieu. Elle ne lit ni ne garde jamais ce que vous tapez. Tant que vous ne l'autorisez pas, l'assombrissement automatique reste désactivé.";
 "app.firstRun.notNow" = "Plus tard";
 "app.firstRun.openSettings" = "Ouvrir Réglages Système";
+"app.general.displaySection" = "Écran";
+"app.general.displayToDim" = "Écran à assombrir";
+"app.general.displayHint" = "Liste les écrans connectés dont Display Control peut régler la luminosité.";
+"app.general.displayUnavailable" = "%@ (indisponible)";
+"app.general.autoDimSection" = "Assombrissement automatique";
+"app.general.autoDim" = "Assombrissement automatique";
+"app.general.autoDimHint" = "Seules les frappes au clavier et les touches sur le trackpad ou la souris de ce Mac rallument l'écran. Le partage d'écran et l'automatisation ne le font jamais.";
+"app.general.goDarkAfter" = "S'assombrir après";
+"app.general.openPermissions" = "Ouvrir Autorisations";

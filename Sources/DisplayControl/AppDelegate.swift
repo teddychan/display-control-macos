@@ -63,7 +63,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var settingsPanes: [AnySettingsPane] {
         SettingsPanes.make(
-            generalPane: GeneralPane(model: model),
+            generalPane: GeneralPane(
+                model: model, autoDim: autoDim,
+                openPermissions: { [selection] in selection.paneID = "permissions" }
+            ),
             inputMonitoring: inputMonitoringPermission,
             backupConfig: BackupConfig(
                 appName: AppIdentity.displayName,

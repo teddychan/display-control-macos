@@ -34,5 +34,21 @@
 			<string>S'assombrit après %d minutes d'inactivité</string>
 		</dict>
 	</dict>
+	<key>app.general.goDarkAfter.minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d minute d'inactivité</string>
+			<key>other</key>
+			<string>%d minutes d'inactivité</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

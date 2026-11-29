@@ -77,4 +77,55 @@ enum DisplayList {
         let candidates = controllable(displays)
         return candidates.first(where: { $0.name.hasPrefix("Studio Display") }) ?? candidates.first
     }
+
+    /// The display Dark Now and auto-dim act on: the chosen one, or the default without a choice.
+    /// A chosen display that is missing gives `nil`, never another display.
+    static func target(_ displays: [ConnectedDisplay], chosen: DisplayKey?) -> ConnectedDisplay? {
+        guard let chosen else { return defaultDisplay(displays) }
+        return controllable(displays).first { $0.key == chosen }
+    }
+}
+
+/// The display the user picked in Settings, with its name kept so the popup can still show it
+/// while it is unplugged.
+struct ChosenDisplay: Equatable, Codable, Sendable {
+    var key: DisplayKey
+    var name: String
+
+    init(_ display: ConnectedDisplay) {
+        key = display.key
+        name = display.name
+    }
+}
+
+/// One entry in Settings' Display popup.
+struct DisplayChoice: Equatable, Identifiable, Sendable {
+    var key: DisplayKey
+    var name: String
+    /// `false` for the chosen display while it is unplugged: shown, not swapped for another.
+    var isAvailable: Bool
+
+    var id: DisplayKey { key }
+}
+
+/// What Settings' Display popup lists and selects: the controllable displays, plus the chosen
+/// one marked unavailable while it is missing. Without a choice, the default display is
+/// selected.
+struct DisplayChoices: Equatable, Sendable {
+    var choices: [DisplayChoice]
+    var selected: DisplayKey?
+
+    init(connected: [ConnectedDisplay], chosen: ChosenDisplay?) {
+        choices = DisplayList.controllable(connected).map {
+            DisplayChoice(key: $0.key, name: $0.name, isAvailable: true)
+        }
+        guard let chosen else {
+            selected = DisplayList.defaultDisplay(connected)?.key
+            return
+        }
+        if !choices.contains(where: { $0.key == chosen.key }) {
+            choices.append(DisplayChoice(key: chosen.key, name: chosen.name, isAvailable: false))
+        }
+        selected = chosen.key
+    }
 }

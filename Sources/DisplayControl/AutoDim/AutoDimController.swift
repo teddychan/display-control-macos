@@ -62,6 +62,8 @@ final class AutoDimController {
     @ObservationIgnored private var stopped = false
 
     private(set) var status: AutoDimStatus
+    /// Settings' Display popup. Follows display changes, like `status`.
+    private(set) var displayChoices: DisplayChoices
 
     /// Called after `status` changes, for the AppKit menu and icon.
     @ObservationIgnored var onChange: (() -> Void)?
@@ -85,7 +87,9 @@ final class AutoDimController {
             isDark: false, displayName: nil, autoDim: false, dimAfterMinutes: 0,
             needsInputMonitoring: false, canGoDark: false
         )
+        self.displayChoices = DisplayChoices(connected: [], chosen: nil)
         self.status = makeStatus()
+        display.chosenDisplay = { [settings] in settings.chosenDisplay?.key }
         display.onChange = { [weak self] in self?.displayChanged() }
         input.onChange = { [weak self] in self?.watchingChanged() }
         input.onInput = { [weak self] event in self?.localInput(event) }
@@ -115,6 +119,16 @@ final class AutoDimController {
             reachedSinceInput = false
             update()
         }
+    }
+
+    /// Makes Dark Now and auto-dim act on `key`, a display the popup lists as available. A Dark
+    /// display that isn't `key` goes Light first; then the new display follows the usual rules.
+    func chooseDisplay(_ key: DisplayKey) {
+        guard let chosen = DisplayList.controllable(display.connectedDisplays).first(where: { $0.key == key })
+        else { return }
+        if display.isDark && display.darkDisplay != key { display.lightNow() }
+        settings.chosenDisplay = ChosenDisplay(chosen)
+        update()
     }
 
     func darkNow() { input.darkNow() }
@@ -170,6 +184,8 @@ final class AutoDimController {
     private func update() {
         let next = makeStatus()
         if next != status { status = next }
+        let choices = DisplayChoices(connected: display.connectedDisplays, chosen: settings.chosenDisplay)
+        if choices != displayChoices { displayChoices = choices }
         onChange?()
         reschedule()
     }

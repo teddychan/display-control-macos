@@ -41,3 +41,12 @@
 "app.firstRun.note" = "Приложение лишь проверяет, что ввод был. Оно никогда не читает и не хранит то, что вы печатаете. Пока вы не разрешите, автозатемнение остаётся выключенным.";
 "app.firstRun.notNow" = "Не сейчас";
 "app.firstRun.openSettings" = "Открыть Системные настройки";
+"app.general.displaySection" = "Дисплей";
+"app.general.displayToDim" = "Дисплей для затемнения";
+"app.general.displayHint" = "Показывает подключённые дисплеи, яркость которых может менять Display Control.";
+"app.general.displayUnavailable" = "%@ (недоступен)";
+"app.general.autoDimSection" = "Автозатемнение";
+"app.general.autoDim" = "Автозатемнение";
+"app.general.autoDimHint" = "Дисплей включают только нажатия клавиш и касания трекпада или мыши у этого Mac. Общий экран и автоматизация этого не делают.";
+"app.general.goDarkAfter" = "Гаснуть после";
+"app.general.openPermissions" = "Открыть «Разрешения»";

@@ -41,3 +41,12 @@
 "app.firstRun.note" = "Solo comprueba que hubo actividad. Nunca lee ni guarda lo que escribes. Hasta que lo permitas, la atenuación automática seguirá desactivada.";
 "app.firstRun.notNow" = "Ahora no";
 "app.firstRun.openSettings" = "Abrir Configuración del Sistema";
+"app.general.displaySection" = "Pantalla";
+"app.general.displayToDim" = "Pantalla que atenuar";
+"app.general.displayHint" = "Muestra las pantallas conectadas cuyo brillo puede ajustar Display Control.";
+"app.general.displayUnavailable" = "%@ (no disponible)";
+"app.general.autoDimSection" = "Atenuación automática";
+"app.general.autoDim" = "Atenuación automática";
+"app.general.autoDimHint" = "Solo las pulsaciones de teclas y los toques en el trackpad o el ratón de este Mac encienden la pantalla. Compartir pantalla y la automatización nunca lo hacen.";
+"app.general.goDarkAfter" = "Oscurecer tras";
+"app.general.openPermissions" = "Abrir Permisos";

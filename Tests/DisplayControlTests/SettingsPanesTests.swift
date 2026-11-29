@@ -10,9 +10,17 @@ struct SettingsPanesTests {
         let suite = TestSuite()
         defer { suite.remove() }
         let model = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
+        let access = FakeInputMonitoringAccess(granted: true)
+        let display = DisplayController(hardware: FakeDisplayHardware([]), store: MemoryDarkStateStore())
+        let autoDim = AutoDimController(
+            display: display,
+            input: LocalInputController(display: display, monitor: FakeInputMonitor(), access: access),
+            settings: model,
+            timer: FakeAutoDimTimer(clock: FakeClock())
+        )
         let panes = SettingsPanes.make(
-            generalPane: GeneralPane(model: model),
-            inputMonitoring: InputMonitoringPermission.make(access: FakeInputMonitoringAccess(granted: true)),
+            generalPane: GeneralPane(model: model, autoDim: autoDim, openPermissions: {}),
+            inputMonitoring: InputMonitoringPermission.make(access: access),
             backupConfig: BackupConfig(appName: "Display Control", suiteName: "test.suite", appVersion: "0.1.0", relaunch: {}),
             updater: DragonUpdater(),
             aboutContent: AboutContent(

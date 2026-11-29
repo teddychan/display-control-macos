@@ -11,7 +11,7 @@ struct SettingsPanesTests {
         defer { suite.remove() }
         let model = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         let access = FakeInputMonitoringAccess(granted: true)
-        let display = DisplayController(hardware: FakeDisplayHardware([]), store: MemoryDarkStateStore())
+        let display = DisplayController(hardware: FakeDisplayHardware([]), store: MemoryDarkStateStore(), lock: FakeDisplayLock())
         let autoDim = AutoDimController(
             display: display,
             input: LocalInputController(display: display, monitor: FakeInputMonitor(), access: access),

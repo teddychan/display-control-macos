@@ -14,6 +14,7 @@
 "app.menu.state.light" = "%@ está clara";
 "app.menu.state.dark" = "%@ está oscura";
 "app.menu.state.noDisplay" = "No hay pantalla que atenuar";
+"app.menu.state.heldElsewhere" = "Otra copia de Display Control está atenuando esta pantalla";
 "app.menu.darkNow" = "Oscurecer ahora";
 "app.menu.lightNow" = "Iluminar ahora";
 "app.display.unnamed" = "Pantalla";

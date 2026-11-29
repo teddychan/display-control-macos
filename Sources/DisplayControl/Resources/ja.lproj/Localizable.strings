@@ -14,6 +14,7 @@
 "app.menu.state.light" = "%@ は明るい状態です";
 "app.menu.state.dark" = "%@ は暗い状態です";
 "app.menu.state.noDisplay" = "暗くできるディスプレイがありません";
+"app.menu.state.heldElsewhere" = "別の Display Control がこのディスプレイを暗くしています";
 "app.menu.darkNow" = "今すぐ暗くする";
 "app.menu.lightNow" = "今すぐ明るくする";
 "app.display.unnamed" = "ディスプレイ";

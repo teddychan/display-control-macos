@@ -31,8 +31,12 @@ struct AutoDimStatus: Equatable {
     /// keeps counting from the last Local input.
     var remoteSession = false
 
+    /// Light here, and another running copy (Release and Debug, say) has the chosen display
+    /// Dark: Dark Now and auto-dim leave it alone (#32).
+    var heldElsewhere = false
+
     var autoDimEnabled: Bool { !needsInputMonitoring }
-    var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring }
+    var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring && !heldElsewhere }
     var lightNowEnabled: Bool { isDark && !needsInputMonitoring }
 }
 
@@ -64,6 +68,8 @@ final class AutoDimController {
     @ObservationIgnored private var reachedSinceInput = false
     /// Local input arrived while Dark, so the Light that follows is the user coming back.
     @ObservationIgnored private var lightingFromInput = false
+    /// What the menu last found when it asked `refreshHeldElsewhere`.
+    @ObservationIgnored private var heldElsewhere = false
     /// Quitting: nothing goes Dark again, even when the restore reports a change.
     @ObservationIgnored private var stopped = false
 
@@ -118,6 +124,13 @@ final class AutoDimController {
             reachedSinceInput = false
             update()
         }
+    }
+
+    /// Asks whether another running copy holds the chosen display. Only when the menu opens, not
+    /// on every update: asking takes that display's lock for a moment.
+    func refreshHeldElsewhere() {
+        heldElsewhere = display.isHeldElsewhere
+        update()
     }
 
     var dimAfterMinutes: Int {
@@ -262,7 +275,8 @@ final class AutoDimController {
             canGoDark: display.canGoDark && input.isWatching,
             isWatching: input.isWatching,
             waitsForLocalInput: reachedSinceInput && !display.isDark,
-            remoteSession: remote?.isConnected ?? false
+            remoteSession: remote?.isConnected ?? false,
+            heldElsewhere: heldElsewhere && !display.isDark
         )
     }
 }

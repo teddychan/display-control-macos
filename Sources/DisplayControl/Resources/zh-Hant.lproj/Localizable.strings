@@ -14,6 +14,7 @@
 "app.menu.state.light" = "%@ 已點亮";
 "app.menu.state.dark" = "%@ 已變暗";
 "app.menu.state.noDisplay" = "沒有可調暗的顯示器";
+"app.menu.state.heldElsewhere" = "另一個 Display Control 正在調暗此顯示器";
 "app.menu.darkNow" = "立即變暗";
 "app.menu.lightNow" = "立即點亮";
 "app.display.unnamed" = "顯示器";

@@ -55,12 +55,15 @@ struct AutoDimControllerTests {
         func advance(seconds: Double) { timer.advance(by: seconds) }
     }
 
-    private func make(granted: Bool = true, configure: (SettingsModel) -> Void = { _ in }) -> Rig {
+    private func make(
+        granted: Bool = true, hardware: FakeDisplayHardware? = nil, lock: FakeDisplayLock = FakeDisplayLock(),
+        configure: (SettingsModel) -> Void = { _ in }
+    ) -> Rig {
         let suite = TestSuite()
         let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         configure(settings)
-        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
-        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore())
+        let hardware = hardware ?? FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let display = DisplayController(hardware: hardware, store: MemoryDarkStateStore(), lock: lock)
         let monitor = FakeInputMonitor()
         let access = FakeInputMonitoringAccess(granted: granted)
         let input = LocalInputController(display: display, monitor: monitor, access: access)
@@ -74,6 +77,31 @@ struct AutoDimControllerTests {
             autoDim: autoDim, display: display, input: input, monitor: monitor, access: access,
             hardware: hardware, settings: settings, clock: clock, timer: timer, suite: suite
         )
+    }
+
+    // MARK: Two running copies (#32)
+
+    @Test func twoCopiesReachingDimAfterTogetherDarkenTheDisplayOnce() {
+        let hardware = FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)])
+        let locks = FakeDisplayLocks()
+        let release = make(hardware: hardware, lock: FakeDisplayLock(locks)) { $0.dimAfterMinutes = 1 }
+        let debug = make(hardware: hardware, lock: FakeDisplayLock(locks)) { $0.dimAfterMinutes = 1 }
+        defer { release.suite.remove(); debug.suite.remove() }
+
+        release.advance(minutes: 1)
+        debug.advance(minutes: 1)
+
+        #expect(release.autoDim.status.isDark)
+        #expect(!debug.autoDim.status.isDark)
+        debug.autoDim.refreshHeldElsewhere()
+        #expect(debug.autoDim.status.heldElsewhere)
+        #expect(!debug.autoDim.status.darkNowEnabled)
+
+        release.monitor.send(.keyboard)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+        debug.autoDim.refreshHeldElsewhere()
+        #expect(!debug.autoDim.status.heldElsewhere)
+        #expect(debug.autoDim.status.darkNowEnabled)
     }
 
     // MARK: Defaults
@@ -309,7 +337,8 @@ struct AutoDimControllerTests {
         defer { suite.remove() }
         let settings = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         let display = DisplayController(
-            hardware: FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)]), store: MemoryDarkStateStore()
+            hardware: FakeDisplayHardware([(Fixtures.studio, Fixtures.studioState)]), store: MemoryDarkStateStore(),
+            lock: FakeDisplayLock()
         )
         let monitor = FakeInputMonitor()
         monitor.opens = false

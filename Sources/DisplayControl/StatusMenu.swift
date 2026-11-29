@@ -130,6 +130,7 @@ enum StatusMenu {
         let status = state.status
         if status.needsInputMonitoring || !status.isWatching { return L("app.menu.state.paused") }
         guard let name = status.displayName else { return L("app.menu.state.noDisplay") }
+        if status.heldElsewhere { return L("app.menu.state.heldElsewhere") }
         return String(format: L(status.isDark ? "app.menu.state.dark" : "app.menu.state.light"), name)
     }
 
@@ -139,7 +140,8 @@ enum StatusMenu {
             return String(format: L("app.menu.state.pausedDetail"), state.appName)
         }
         if !status.isWatching { return L("app.menu.state.monitorUnavailable") }
-        guard status.displayName != nil else { return nil }
+        guard let name = status.displayName else { return nil }
+        if status.heldElsewhere { return name }
         if status.isDark { return L("app.menu.state.darkDetail") }
         if !status.autoDim { return L("app.menu.state.autoDimOff") }
         if status.waitsForLocalInput { return L("app.menu.state.waitingForInput") }

@@ -20,9 +20,9 @@ final class FileDarkStateStore: DarkStateStore {
             .appending(path: AppIdentity.bundleID, directoryHint: .isDirectory))
     }
 
-    func load() -> SavedDarkState? {
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        return try? JSONDecoder().decode(SavedDarkState.self, from: data)
+    func load() throws -> SavedDarkState? {
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        return try JSONDecoder().decode(SavedDarkState.self, from: Data(contentsOf: file))
     }
 
     func save(_ state: SavedDarkState) throws {

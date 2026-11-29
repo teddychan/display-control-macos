@@ -177,7 +177,8 @@ struct UnreadableSavedStateTests {
         let hardware = FakeDisplayHardware([(Fixtures.studio, darkState)])
         let store = MemoryDarkStateStore(saved)
         store.failLoads = true
-        let controller = DisplayController(hardware: hardware, store: store, lock: FakeDisplayLock(), watch: FakeDarkWatch())
+        let locks = FakeDisplayLocks()
+        let controller = DisplayController(hardware: hardware, store: store, lock: FakeDisplayLock(locks), watch: FakeDarkWatch())
         var retries: [@MainActor () -> Void] = []
         controller.scheduleRetry = { retries.append($0) }
         var changes = 0
@@ -188,12 +189,20 @@ struct UnreadableSavedStateTests {
         #expect(changes == 1)
         #expect(!controller.canGoDark)
 
+        // Readable now, but another copy holds the display, so the state found can't be restored
+        // yet: the menu hears Dark.
         store.failLoads = false
-        var isDarkWhenFound: Bool?
-        controller.onChange = { isDarkWhenFound = isDarkWhenFound ?? controller.isDark }
+        let other = FakeDisplayLock(locks)
+        _ = other.acquire(Fixtures.studio.key)
+        var isDarkWhenTold: Bool?
+        controller.onChange = { isDarkWhenTold = controller.isDark }
         retries.removeFirst()()
+        #expect(isDarkWhenTold == true)
 
-        #expect(isDarkWhenFound == true)
+        // Restored on the next retry: the menu hears Light.
+        other.release(Fixtures.studio.key)
+        retries.removeFirst()()
+        #expect(isDarkWhenTold == false)
         #expect(!controller.isDark)
         #expect(controller.canGoDark)
     }

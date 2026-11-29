@@ -20,7 +20,7 @@ struct FileDarkStateStoreTests {
         let store = FileDarkStateStore(folder: folder)
         try store.save(SavedDarkState(display: Fixtures.dell.key, name: "DELL", state: Fixtures.dellState))
 
-        store.clear()
+        try store.clear()
 
         #expect(store.load() == nil)
         #expect(!FileManager.default.fileExists(atPath: folder.path))

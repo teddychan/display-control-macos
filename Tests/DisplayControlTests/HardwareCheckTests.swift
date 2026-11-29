@@ -31,12 +31,14 @@ struct HardwareCheckTests {
             log("DARK at \(timestamp())")
             let dark = try #require(hardware.readState(of: display))
             log("dark state \(describe(dark))")
-            #expect(dark.brightness < 0.01)
-            #expect(dark.autoBrightness != true)
-            #expect(dark.gamma.red.allSatisfy { $0 == 0 })
+            try #require(dark.brightness < 0.01)
+            try #require(dark.autoBrightness != true)
+            try #require(dark.gamma.isZeroed)
 
             if mode == "hang" {
-                // A crash while Dark: no Light, no Quit, just SIGKILL after a second.
+                // A crash while Dark: no Light, no Quit, just SIGKILL after a second. The marker
+                // tells the script this run really reached Dark first.
+                try "".write(to: folder.appending(path: "dark-verified"), atomically: true, encoding: .utf8)
                 try await Task.sleep(for: .seconds(1))
                 log("kill -9 at \(timestamp())")
                 kill(getpid(), SIGKILL)

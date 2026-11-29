@@ -51,6 +51,10 @@ echo "==> 1. Dark for 3 seconds, then Light"
 run_mode dark
 
 echo "==> 2. Dark, then kill -9, then restore as the next launch does"
-run_mode hang || true   # dies by design
+run_mode hang || true   # dies by design; the marker shows it reached Dark first
+if [[ ! -f "$STATE_DIR/dark-verified" ]]; then
+  echo "error: the crash run never reached Dark" >&2
+  exit 1
+fi
 run_mode restore
 echo "PASSED"

@@ -16,6 +16,8 @@ final class FakeDisplayHardware: DisplayHardware {
     private(set) var calls: [Call] = []
     /// Writes of this kind fail (and change nothing) while set.
     var failingWrite: String?
+    /// Clears `failingWrite` after its first failure.
+    var failOnce = false
 
     init(_ displays: [(ConnectedDisplay, DisplayState)]) {
         self.displays = displays.map(\.0)
@@ -31,32 +33,39 @@ final class FakeDisplayHardware: DisplayHardware {
 
     func setAutoBrightness(_ on: Bool, on display: ConnectedDisplay) -> Bool {
         calls.append(.setAutoBrightness(display.key, on))
-        guard failingWrite != "autoBrightness" else { return false }
+        guard !fails("autoBrightness") else { return false }
         states[display.key]?.autoBrightness = on
         return true
     }
 
     func setBrightness(_ value: Float, on display: ConnectedDisplay) -> Bool {
         calls.append(.setBrightness(display.key, value))
-        guard failingWrite != "brightness" else { return false }
+        guard !fails("brightness") else { return false }
         states[display.key]?.brightness = value
         return true
     }
 
     func setGamma(_ table: GammaTable, on display: ConnectedDisplay) -> Bool {
         calls.append(.setGamma(display.key, table))
-        guard failingWrite != "gamma" else { return false }
+        guard !fails("gamma") else { return false }
         states[display.key]?.gamma = table
         return true
     }
 
     func clearCalls() { calls = [] }
+
+    private func fails(_ kind: String) -> Bool {
+        guard failingWrite == kind else { return false }
+        if failOnce { failingWrite = nil }
+        return true
+    }
 }
 
 /// Saved state kept in memory, standing in for the file on disk.
 final class MemoryDarkStateStore: DarkStateStore {
     var saved: SavedDarkState?
     var failSaves = false
+    var failClears = false
 
     init(_ saved: SavedDarkState? = nil) { self.saved = saved }
 
@@ -67,7 +76,10 @@ final class MemoryDarkStateStore: DarkStateStore {
         saved = state
     }
 
-    func clear() { saved = nil }
+    func clear() throws {
+        if failClears { throw CocoaError(.fileWriteNoPermission) }
+        saved = nil
+    }
 }
 
 enum Fixtures {

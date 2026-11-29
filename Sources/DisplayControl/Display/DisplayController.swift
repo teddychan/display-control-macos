@@ -9,9 +9,10 @@ final class DisplayController {
     private let hardware: DisplayHardware
     private let store: DarkStateStore
     private var saved: SavedDarkState?
-    /// Whether the Dark display was connected at the last look, so a reconnect can be told
-    /// apart from any other display change.
-    private var darkDisplayConnected = true
+    /// A restore was asked for (Light Now, Quit, launch, or the Dark display went away) but
+    /// hasn't happened yet: the display was unplugged or a write failed. The next display change
+    /// retries it. Without it, a display change leaves a Dark display Dark.
+    private var needsRestore = false
 
     /// Called after every change of `isDark`, and after a display change that may rename the
     /// state line.
@@ -49,14 +50,18 @@ final class DisplayController {
         // Without a saved copy a crash could leave the display dark, so don't go Dark.
         do { try store.save(record) } catch { return }
         saved = record
-        darkDisplayConnected = true
+        needsRestore = false
 
-        // Even if a write fails the saved state stays, so Light puts back whatever changed.
-        if state.autoBrightness != nil {
-            _ = hardware.setAutoBrightness(false, on: display)
+        let autoOff = state.autoBrightness == nil || hardware.setAutoBrightness(false, on: display)
+        guard autoOff,
+              hardware.setBrightness(0, on: display),
+              hardware.setGamma(state.gamma.zeroed, on: display) else {
+            // Half Dark is neither: put back what changed. If that fails too, the saved state
+            // stays and the app reports Dark, so Light Now, Quit or the next launch can retry.
+            lightNow()
+            onChange?()
+            return
         }
-        _ = hardware.setBrightness(0, on: display)
-        _ = hardware.setGamma(state.gamma.zeroed, on: display)
         onChange?()
     }
 
@@ -65,10 +70,8 @@ final class DisplayController {
     /// the display it came from; while that display is unplugged it is kept.
     func lightNow() {
         guard let saved else { return }
-        guard let display = connectedDisplay(for: saved) else {
-            darkDisplayConnected = false
-            return
-        }
+        needsRestore = true
+        guard let display = connectedDisplay(for: saved) else { return }
         // Stop at the first failed write and keep the saved state, so a retry, Quit or the next
         // launch can still restore. Going on would break the order.
         let state = saved.state
@@ -77,8 +80,11 @@ final class DisplayController {
         }
         guard hardware.setBrightness(state.brightness, on: display),
               hardware.setGamma(state.gamma, on: display) else { return }
-        store.clear()
+        // A file left behind would make the next launch reapply this state over whatever the
+        // user set since, so the app stays Dark until the delete succeeds.
+        do { try store.clear() } catch { return }
         self.saved = nil
+        needsRestore = false
         onChange?()
     }
 
@@ -86,21 +92,16 @@ final class DisplayController {
     /// gone, so a quick unplug and return still counts as a return.
     func noteDisplayChange() {
         if let saved, connectedDisplay(for: saved) == nil {
-            darkDisplayConnected = false
+            needsRestore = true
         }
     }
 
-    /// After macOS reports a display change and things settle. Restores the Dark display only when it has just
-    /// come back; any other change leaves it Dark.
+    /// After macOS reports a display change and things settle. Restores the Dark display when it
+    /// has come back, or retries a restore that failed; any other change leaves it Dark.
     func displaysChanged() {
-        if let saved {
-            let connected = connectedDisplay(for: saved) != nil
-            let returned = connected && !darkDisplayConnected
-            darkDisplayConnected = connected
-            if returned {
-                lightNow()
-                return
-            }
+        noteDisplayChange()
+        if needsRestore, let saved, connectedDisplay(for: saved) != nil {
+            lightNow()
         }
         onChange?()
     }

@@ -11,7 +11,12 @@ protocol RemoteSessionDetecting: AnyObject {
 
 /// Polls the probe every `interval` seconds (3 by default, so a connect or disconnect shows
 /// within about 4 s with the timer's tolerance). Each poll is one process-table read, plus one
-/// `netstat` run while `screensharingd` is running, on a serial background queue.
+/// `netstat` run while `screensharingd` is running, on a serial background queue. A poll that
+/// can't read keeps the last answer.
+///
+/// While Dark, the gamma watch keeps the app out of App Nap, so polls stay on time. While Light,
+/// App Nap may stretch them; that only delays the status, since a connect or disconnect never
+/// changes Dark or Light.
 @MainActor
 final class RemoteSessionDetector: RemoteSessionDetecting {
     static let defaultInterval: TimeInterval = 3
@@ -43,11 +48,6 @@ final class RemoteSessionDetector: RemoteSessionDetecting {
         pollInBackground()
     }
 
-    func stop() {
-        timer?.invalidate()
-        timer = nil
-    }
-
     /// Reads the probe now, on the caller's thread, and publishes a change.
     func poll() {
         publish(probe.read())
@@ -63,8 +63,8 @@ final class RemoteSessionDetector: RemoteSessionDetecting {
         }
     }
 
-    private func publish(_ connected: Bool) {
-        guard connected != isConnected else { return }
+    private func publish(_ connected: Bool?) {
+        guard let connected, connected != isConnected else { return }
         isConnected = connected
         log?.info("Remote session \(connected ? "connected" : "not connected", privacy: .public)")
         onChange?()

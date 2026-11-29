@@ -46,6 +46,8 @@ enum RemoteSession {
 
     /// Inbound means the daemon runs and a socket on this Mac's port 5900 is established. A
     /// session from this Mac out to another Mac has 5900 as its remote port, so it never counts.
+    /// A client still at the login prompt counts too: a connect changes no Dark or Light, so the
+    /// socket-level signal is enough.
     static func isConnected(daemonRunning: Bool, sockets: [TCPSocket]) -> Bool {
         daemonRunning && sockets.contains { $0.isEstablished && $0.localPort == port }
     }
@@ -53,14 +55,17 @@ enum RemoteSession {
 
 /// The two system reads the detector makes, injectable for tests.
 struct RemoteSessionProbe: Sendable {
-    var daemonRunning: @Sendable () -> Bool
+    /// `nil` when the process table couldn't be read.
+    var daemonRunning: @Sendable () -> Bool?
     /// The socket listing, or `nil` when it couldn't be read.
     var socketListing: @Sendable () -> String?
 
     /// Lists sockets only while the daemon runs, which it does only during a session, so the
-    /// usual cost is one process-table read.
-    func read() -> Bool {
-        guard daemonRunning(), let listing = socketListing() else { return false }
+    /// usual cost is one process-table read. `nil` when a read failed: the answer is unknown.
+    func read() -> Bool? {
+        guard let running = daemonRunning() else { return nil }
+        guard running else { return false }
+        guard let listing = socketListing() else { return nil }
         return RemoteSession.isConnected(daemonRunning: true, sockets: TCPSocketListing.parse(listing))
     }
 
@@ -71,14 +76,14 @@ struct RemoteSessionProbe: Sendable {
 
     /// Reads the process table with `sysctl`, as `ps` does. It sees root's processes without
     /// privileges, unlike `proc_name`.
-    private static func processIsRunning(named name: String) -> Bool {
+    private static func processIsRunning(named name: String) -> Bool? {
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0]
         var size = 0
-        guard sysctl(&mib, u_int(mib.count), nil, &size, nil, 0) == 0 else { return false }
+        guard sysctl(&mib, u_int(mib.count), nil, &size, nil, 0) == 0 else { return nil }
         // Room for processes started between the two calls.
         var procs = [kinfo_proc](repeating: kinfo_proc(), count: size / MemoryLayout<kinfo_proc>.stride + 32)
         size = procs.count * MemoryLayout<kinfo_proc>.stride
-        guard sysctl(&mib, u_int(mib.count), &procs, &size, nil, 0) == 0 else { return false }
+        guard sysctl(&mib, u_int(mib.count), &procs, &size, nil, 0) == 0 else { return nil }
         let target = Array(name.utf8)
         return procs.prefix(size / MemoryLayout<kinfo_proc>.stride).contains { proc in
             withUnsafeBytes(of: proc.kp_proc.p_comm) { raw in

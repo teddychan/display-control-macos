@@ -7,9 +7,9 @@ import DragonKitUpdates
 @MainActor
 struct SettingsPanesTests {
     @Test func paneOrderMatchesCanon() {
-        let suite = "display-control-tests-\(UUID().uuidString)"
-        defer { UserDefaults().removePersistentDomain(forName: suite) }
-        let model = SettingsModel(suiteName: suite, setLoginItem: { _ in })
+        let suite = TestSuite()
+        defer { suite.remove() }
+        let model = SettingsModel(suiteName: suite.name, setLoginItem: { _ in })
         let panes = SettingsPanes.make(
             generalPane: GeneralPane(model: model),
             backupConfig: BackupConfig(appName: "Display Control", suiteName: "test.suite", appVersion: "0.1.0", relaunch: {}),

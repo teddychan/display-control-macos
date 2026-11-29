@@ -39,4 +39,24 @@ struct SettingsPanesTests {
             "general", "permissions", "backup", "whatsnew", "updates", "about", "uninstall",
         ])
     }
+
+    @Test func generalPaneSaysWhyAutoDimIsPausedAsTheMenuDoes() {
+        LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
+        var status = AutoDimStatus(
+            isDark: false, displayName: "Studio Display", autoDim: true, dimAfterMinutes: 5,
+            needsInputMonitoring: false, canGoDark: false
+        )
+        status.savedStateUnreadable = true
+        #expect(StatusMenu.pausedDetail(status, appName: "Display Control")
+            == "Display Control can't read the settings it saved to restore this display. It keeps trying.")
+        status.needsInputMonitoring = true
+        #expect(StatusMenu.pausedDetail(status, appName: "Display Control")
+            == "Display Control needs Input Monitoring to notice when you're back at the desk.")
+        status = AutoDimStatus(
+            isDark: false, displayName: "Studio Display", autoDim: true, dimAfterMinutes: 5,
+            needsInputMonitoring: false, canGoDark: false, isWatching: false
+        )
+        #expect(StatusMenu.pausedDetail(status, appName: "Display Control")
+            == "Can't watch the keyboard and trackpad right now")
+    }
 }

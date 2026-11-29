@@ -134,15 +134,21 @@ enum StatusMenu {
         return String(format: L(status.isDark ? "app.menu.state.dark" : "app.menu.state.light"), name)
     }
 
+    /// Why auto-dim is paused, for the menu and Settings: Input Monitoring is missing, this
+    /// copy's saved state can't be read, or the keyboard and trackpad monitor couldn't open.
+    static func pausedDetail(_ status: AutoDimStatus, appName: String) -> String {
+        if status.needsInputMonitoring { return String(format: L("app.menu.state.pausedDetail"), appName) }
+        if status.savedStateUnreadable {
+            return String(format: L("app.menu.state.savedStateUnreadable"), appName)
+        }
+        return L("app.menu.state.monitorUnavailable")
+    }
+
     private static func stateDetail(_ state: State) -> String? {
         let status = state.status
-        if status.needsInputMonitoring {
-            return String(format: L("app.menu.state.pausedDetail"), state.appName)
+        if status.isBlocked || !status.isWatching {
+            return pausedDetail(status, appName: state.appName)
         }
-        if status.savedStateUnreadable {
-            return String(format: L("app.menu.state.savedStateUnreadable"), state.appName)
-        }
-        if !status.isWatching { return L("app.menu.state.monitorUnavailable") }
         guard let name = status.displayName else { return nil }
         if status.heldElsewhere { return name }
         if status.isDark { return L("app.menu.state.darkDetail") }

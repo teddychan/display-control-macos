@@ -2,9 +2,10 @@
 # On-hardware check: darkens the default display three times, each time for at most a few seconds.
 #
 #   1. Dark for 3 seconds, then Light; the end state must match the start.
-#   2. Within about a second of step 1's Light, Dark again; then WindowServer puts the ColorSync
-#      table back, as it does when any app that set gamma quits. The zero table must be back
-#      within half a second and stay, then Light, and the end state must match the start (#26).
+#   2. Within about a second of step 1's Light, Dark again (step 1's process quitting makes
+#      WindowServer put the ColorSync table back); then the pre-dark table is written over the
+#      zero one. The zero table must be back within half a second and stay, then Light, and the
+#      end state must match the start (#26).
 #   3. Dark, then the process kills itself with SIGKILL after a second (a crash), then restore
 #      from the saved state the way the next launch does, and check the end state matches the
 #      pre-dark state.
@@ -60,7 +61,7 @@ for n in 5 4 3 2 1; do echo "  ${n}..."; sleep 1; done
 echo "==> 1. Dark for 3 seconds, then Light"
 run_mode dark
 
-echo "==> 2. Dark again right away, then the ColorSync table is put back over it"
+echo "==> 2. Dark again right away, then the pre-dark table is written over it"
 run_mode overwrite
 
 echo "==> 3. Dark, then kill -9, then restore as the next launch does"

@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 import Testing
 @testable import DisplayControl
@@ -8,8 +7,8 @@ import Testing
 ///
 /// Modes, from `DISPLAY_CONTROL_HARDWARE`:
 /// - `dark`: Dark for at most 3 seconds, then Light; the end state must match the start.
-/// - `overwrite`: Dark, then WindowServer puts the ColorSync table back, as it does when any app
-///   that set gamma quits (#26). The zero table must be back within half a second and stay for
+/// - `overwrite`: Dark, then the pre-dark table is written over the zero one, as WindowServer
+///   does when any app that set gamma quits (#26). The zero table must be back within half a second and stay for
 ///   two seconds, then Light; the end state must match the start. Dark for about 3 seconds.
 /// - `hang`: Dark, then `kill -9` itself after a second, as a crash would.
 /// - `restore`: what the next launch does: restore from the saved state, then check it.
@@ -43,7 +42,7 @@ struct HardwareCheckTests {
             log("DARK at \(timestamp())")
             // The previous run's process quitting makes WindowServer put the ColorSync table back
             // a moment later (#26); give the watch time to undo that before reading.
-            try await Task.sleep(for: .milliseconds(500))
+            _ = try await waitForBlack(display, hardware: hardware, within: .seconds(1))
             let dark = try #require(hardware.readState(of: display))
             log("dark state \(describe(dark))")
             try #require(dark.brightness < 0.01)
@@ -61,7 +60,7 @@ struct HardwareCheckTests {
             }
 
             if mode == "overwrite" {
-                try await checkOverwriteIsUndone(on: display, hardware: hardware)
+                try await checkOverwriteIsUndone(on: display, with: start.gamma, hardware: hardware)
             } else {
                 try await Task.sleep(for: .seconds(3))
             }
@@ -88,16 +87,17 @@ struct HardwareCheckTests {
         }
     }
 
-    /// Expectations rather than requirements, so Light still runs when one fails.
-    private func checkOverwriteIsUndone(on display: ConnectedDisplay, hardware: SystemDisplayHardware) async throws {
-        CGDisplayRestoreColorSyncSettings()
-        let overwritten = ContinuousClock.now
-        log("COLORSYNC RESTORED at \(timestamp()), gamma max \(hardware.readGamma(of: display)?.red.max() ?? -1)")
-        var zeroedAfter: Duration?
-        while zeroedAfter == nil, ContinuousClock.now - overwritten < .seconds(1) {
-            try await Task.sleep(for: .milliseconds(10))
-            if hardware.readGamma(of: display)?.isZeroed == true { zeroedAfter = ContinuousClock.now - overwritten }
-        }
+    /// Writes `table` (the pre-dark one, which is what WindowServer puts back) over this display
+    /// only, then times the watch. Expectations rather than requirements, so Light still runs when
+    /// one fails.
+    private func checkOverwriteIsUndone(
+        on display: ConnectedDisplay, with table: GammaTable, hardware: SystemDisplayHardware
+    ) async throws {
+        #expect(hardware.setGamma(table, on: display))
+        let overwrittenMax = hardware.readGamma(of: display)?.red.max() ?? -1
+        log("OVERWRITTEN at \(timestamp()), gamma max \(overwrittenMax)")
+        #expect(overwrittenMax > 0)
+        let zeroedAfter = try await waitForBlack(display, hardware: hardware, within: .seconds(1))
         log("zero table back after \(zeroedAfter.map { "\($0)" } ?? "never")")
         #expect(zeroedAfter.map { $0 <= .milliseconds(500) } == true)
 
@@ -108,6 +108,19 @@ struct HardwareCheckTests {
         }
         log("readbacks not black over the next 2 s: \(notBlack) of 20")
         #expect(notBlack == 0)
+    }
+
+    /// How long until the display's gamma reads back all zero, or `nil` if it doesn't within
+    /// `limit`.
+    private func waitForBlack(
+        _ display: ConnectedDisplay, hardware: SystemDisplayHardware, within limit: Duration
+    ) async throws -> Duration? {
+        let start = ContinuousClock.now
+        while ContinuousClock.now - start < limit {
+            if hardware.readGamma(of: display)?.isZeroed == true { return ContinuousClock.now - start }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        return nil
     }
 
     @discardableResult

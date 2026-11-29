@@ -97,7 +97,7 @@ final class AutoDimController {
         display.onChange = { [weak self] in self?.displayChanged() }
         input.onChange = { [weak self] in self?.watchingChanged() }
         // A connect or disconnect is not input: it only updates the status.
-        remote?.onChange = { [weak self] in self?.update() }
+        remote?.onChange = { [weak self] in self?.publishStatus() }
         input.onInput = { [weak self] event in self?.localInput(event) }
         input.wake = { [weak self, display] in
             if let self { self.wakeFromInput() } else { display.lightNow() }
@@ -178,10 +178,15 @@ final class AutoDimController {
 
     /// Re-reads everything, publishes the status, and sets or clears the timer.
     private func update() {
+        publishStatus()
+        reschedule()
+    }
+
+    /// Leaves the timer alone, so going Dark stays the idle timer's job.
+    private func publishStatus() {
         let next = makeStatus()
         if next != status { status = next }
         onChange?()
-        reschedule()
     }
 
     private var armed: Bool {

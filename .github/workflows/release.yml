@@ -1,0 +1,59 @@
+name: Release Display Control
+
+# An exact vX.Y.Z tag builds, signs (Developer ID + hardened runtime), notarizes, staples and
+# publishes Display Control: a GitHub Release on this repo, an EdDSA-signed Sparkle appcast
+# committed to this repo (docs/display-control/appcast.xml, matching SUFeedURL), and a Homebrew
+# cask bump. Thin caller of the shared dragon-release-ci workflow.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  # Verification only by default: run the tag gate and the build, publish nothing.
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 'Run the gate and build, publish nothing'
+        type: boolean
+        default: true
+      release_tag:
+        description: 'Optional: an EXISTING exact vX.Y.Z tag to build. Leave empty to build this branch.'
+        type: string
+        default: ''
+
+# The called workflow creates the GitHub Release and commits the appcast on this repo.
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    uses: teddychan/dragon-release-ci/.github/workflows/release-macos.yml@v6
+    secrets: inherit
+    with:
+      # `inputs` exists only for workflow_dispatch; on a tag push it must resolve to false.
+      verify_only: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only || false }}
+      release_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || '' }}
+      # The config file first (the version and section checks read it), then every translation.
+      whats_new_path: >-
+        Sources/DisplayControl/WhatsNewConfig.swift
+        Sources/DisplayControl/Resources/en.lproj/Localizable.strings
+        Sources/DisplayControl/Resources/es.lproj/Localizable.strings
+        Sources/DisplayControl/Resources/fr.lproj/Localizable.strings
+        Sources/DisplayControl/Resources/ja.lproj/Localizable.strings
+        Sources/DisplayControl/Resources/ko.lproj/Localizable.strings
+        Sources/DisplayControl/Resources/ru.lproj/Localizable.strings
+        Sources/DisplayControl/Resources/zh-Hans.lproj/Localizable.strings
+        Sources/DisplayControl/Resources/zh-Hant.lproj/Localizable.strings
+      build_kind: swiftpm
+      app_slug: display-control
+      appcast_repo: teddychan/display-control-macos
+      swiftpm_working_directory: '.'
+      swiftpm_bundle_inputs_directory: App
+      swiftpm_product_name: DisplayControl
+      swiftpm_app_name_template: 'Display Control'
+      swiftpm_sparkle: true
+      swiftpm_runner: macos-26
+      assert_tag_matches_plist: true
+      zip_name_template: 'DisplayControl-{TAG}.zip'
+      generate_appcast_glob: swiftpm
+      bot_name: Display Control Release Bot
+      release_title_prefix: ''

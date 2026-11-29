@@ -22,6 +22,12 @@ if [[ ! -f Package.swift || ! -d Tests/DisplayControlTests ]]; then
   echo "error: run this from the repository root" >&2
   exit 1
 fi
+# A running copy of the app (Release or Debug) could take the display while this check holds it
+# dark or between the crash step and its restore, so quit every copy first (#32).
+if pgrep -f "/Contents/MacOS/Display Control" >/dev/null; then
+  echo "error: quit every copy of Display Control (Release and Debug) first" >&2
+  exit 1
+fi
 
 STATE_DIR="$(mktemp -d)"
 export DISPLAY_CONTROL_STATE_DIR="$STATE_DIR"

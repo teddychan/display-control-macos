@@ -33,4 +33,4 @@
 "app.menu.dimAfter" = "어둡게 할 시간";
 "app.whatsNew.added4" = "자동 어둡게는 메뉴에서 고른 시간(1~60분) 동안 입력이 없으면 디스플레이를 어둡게 합니다.";
 "app.menu.state.monitorUnavailable" = "지금은 키보드와 트랙패드를 감시할 수 없음";
-"app.menu.state.waitingForInput" = "키나 트랙패드를 건드리면 다시 카운트합니다";
+"app.menu.state.waitingForInput" = "키, 트랙패드 또는 마우스를 건드리면 다시 카운트합니다";

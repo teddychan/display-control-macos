@@ -33,4 +33,4 @@
 "app.menu.dimAfter" = "減光までの時間";
 "app.whatsNew.added4" = "自動減光は、メニューで選んだ時間（1〜60分）操作がないとディスプレイを暗くします。";
 "app.menu.state.monitorUnavailable" = "現在キーボードとトラックパッドを監視できません";
-"app.menu.state.waitingForInput" = "キーかトラックパッドに触れるとカウントを再開します";
+"app.menu.state.waitingForInput" = "キー、トラックパッド、マウスのいずれかに触れるとカウントを再開します";

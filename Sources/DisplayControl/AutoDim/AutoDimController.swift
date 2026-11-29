@@ -129,11 +129,18 @@ final class AutoDimController {
     private func localInput(_ event: LocalInputEvent) {
         onInput?(event)
         lastInput = now()
-        if display.isDark { lightingFromInput = true }
         let wasWaiting = reachedSinceInput
         reachedSinceInput = false
-        // Otherwise nothing the status shows changes on input alone: only move the deadline. A
-        // Dark display reports its own change once it lights.
+        if display.isDark {
+            // Lit here, with the flag set only for this call, so a wake that fails (the display
+            // unplugged, a write failing) never makes a later restore look like the user coming
+            // back. `LocalInputController` then finds the display Light, or retries without it.
+            lightingFromInput = true
+            display.lightNow()
+            lightingFromInput = false
+            return
+        }
+        // Otherwise nothing the status shows changes on input alone: only move the deadline.
         if wasWaiting { update() } else { reschedule() }
     }
 
@@ -142,7 +149,6 @@ final class AutoDimController {
     /// already reached Dim after.
     private func displayChanged() {
         if status.isDark && !display.isDark && !lightingFromInput { reachedSinceInput = true }
-        lightingFromInput = false
         update()
     }
 

@@ -97,6 +97,9 @@ struct HardwareCheckTests {
     private func checkOverwriteIsUndone(
         on display: ConnectedDisplay, with table: GammaTable, hardware: SystemDisplayHardware
     ) async throws {
+        // The previous run's process quitting resets gamma about a quarter second later; let
+        // that land and be undone first, so it can't fall inside the two-second check below.
+        try await Task.sleep(for: .milliseconds(700))
         #expect(hardware.setGamma(table, on: display))
         let overwrittenMax = hardware.readGamma(of: display)?.red.max() ?? -1
         log("OVERWRITTEN at \(timestamp()), gamma max \(overwrittenMax)")

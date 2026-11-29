@@ -161,9 +161,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Quit restores the display. Uninstall ends here too: DragonKit's uninstaller terminates
-    /// the app once the bundle is in the Trash.
+    /// the app once the bundle is in the Trash, so a bundle that is gone means uninstalled. The
+    /// shared lock files go then, after the restore let this copy's lock go, and only the ones no
+    /// other copy holds: DragonKit's cleanup paths would delete them all.
     func applicationWillTerminate(_ notification: Notification) {
         autoDim.quit()
+        if !FileManager.default.fileExists(atPath: Bundle.main.bundlePath) {
+            FileDisplayLock.shared().removeUnheldFiles()
+        }
     }
 
     /// Opening the app again (Finder, Spotlight) while it runs shows Settings, so a hidden menu

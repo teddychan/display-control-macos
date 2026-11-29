@@ -267,6 +267,57 @@ struct FileDisplayLockTests {
         #expect(FileDisplayLock(folder: folder).acquire(key))
     }
 
+    @Test func uninstallRemovesTheFolderWhenNoCopyHoldsADisplay() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let release = FileDisplayLock(folder: folder)
+        #expect(release.acquire(key))
+        #expect(release.acquire(Fixtures.dell.key))
+        release.release(key)
+        release.release(Fixtures.dell.key)
+
+        FileDisplayLock(folder: folder).removeUnheldFiles()
+
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test func uninstallKeepsALockAnotherCopyHolds() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let debug = FileDisplayLock(folder: folder)
+        #expect(debug.acquire(key))
+        let release = FileDisplayLock(folder: folder)
+        #expect(release.acquire(Fixtures.dell.key))
+        release.release(Fixtures.dell.key)
+
+        release.removeUnheldFiles()
+
+        #expect(FileManager.default.fileExists(atPath: debug.path(for: key)))
+        #expect(!FileManager.default.fileExists(atPath: debug.path(for: Fixtures.dell.key)))
+        // The running copy still holds the display; a newcomer still finds it held.
+        let newcomer = FileDisplayLock(folder: folder)
+        #expect(newcomer.isHeldElsewhere(key))
+        #expect(!newcomer.acquire(key))
+        debug.release(key)
+        #expect(newcomer.acquire(key))
+    }
+
+    @Test func aLockFileRemovedWhileACopyOpensItIsNeverHeldTwice() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let seed = FileDisplayLock(folder: folder)
+        #expect(seed.acquire(key))
+        seed.release(key)
+        let debug = FileDisplayLock(folder: folder)
+        // Uninstall removes the file after this copy opened it and before it locked it.
+        debug.afterOpen = { [folder] in
+            debug.afterOpen = nil
+            FileDisplayLock(folder: folder).removeUnheldFiles()
+        }
+
+        #expect(debug.acquire(key))
+
+        #expect(FileManager.default.fileExists(atPath: debug.path(for: key)))
+        #expect(!FileDisplayLock(folder: folder).acquire(key))
+    }
+
     @Test func aCrashedOwnerInAnotherProcessNeverBlocks() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let holder = FileDisplayLock(folder: folder)

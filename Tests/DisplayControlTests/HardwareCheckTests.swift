@@ -28,6 +28,14 @@ struct HardwareCheckTests {
             log("display \(display.name), start \(describe(start))")
 
             controller.darkNow()
+            // Kept until readback confirms the restore: Light deletes the saved state as soon as
+            // its writes report success, and the script needs a copy if readback disagrees.
+            let backup = folder.appending(path: "backup", directoryHint: .isDirectory)
+            if mode == "dark" {
+                try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
+                try FileManager.default.copyItem(
+                    at: folder.appending(path: "dark-state.json"), to: backup.appending(path: "dark-state.json"))
+            }
             log("DARK at \(timestamp())")
             let dark = try #require(hardware.readState(of: display))
             log("dark state \(describe(dark))")
@@ -50,7 +58,7 @@ struct HardwareCheckTests {
             log("LIGHT at \(timestamp())")
             let end = try #require(hardware.readState(of: display))
             log("end \(describe(end))")
-            expectSame(end, start)
+            if expectSame(end, start) { try FileManager.default.removeItem(at: backup) }
 
         case "restore":
             // The script runs this only after a Dark run left a saved state; none means that
@@ -69,14 +77,22 @@ struct HardwareCheckTests {
         }
     }
 
-    private func expectSame(_ end: DisplayState, _ start: DisplayState) {
-        #expect(end.autoBrightness == start.autoBrightness)
-        #expect(abs(end.brightness - start.brightness) < 0.005)
-        #expect(end.gamma.red.count == start.gamma.red.count)
+    @discardableResult
+    private func expectSame(_ end: DisplayState, _ start: DisplayState) -> Bool {
         let gammaDelta = zip(end.gamma.red + end.gamma.green + end.gamma.blue,
                              start.gamma.red + start.gamma.green + start.gamma.blue)
             .map { abs($0 - $1) }.max() ?? 0
+        let checks = [
+            end.autoBrightness == start.autoBrightness,
+            abs(end.brightness - start.brightness) < 0.005,
+            end.gamma.red.count == start.gamma.red.count,
+            gammaDelta < 0.001,
+        ]
+        #expect(end.autoBrightness == start.autoBrightness)
+        #expect(abs(end.brightness - start.brightness) < 0.005)
+        #expect(end.gamma.red.count == start.gamma.red.count)
         #expect(gammaDelta < 0.001)
+        return !checks.contains(false)
     }
 
     private func describe(_ state: DisplayState) -> String {

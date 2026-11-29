@@ -165,7 +165,7 @@ struct StatusMenuTests {
         let items = appItems(state)
 
         #expect(shown(items) == [
-            "Auto-dim is paused (off)", "---", "Auto-dim (off)", "Dark Now (off)", "Light Now (off)", "Dim After",
+            "Auto-dim is paused (off)", "---", "Auto-dim", "Dark Now (off)", "Light Now (off)", "Dim After",
         ])
         #expect(subtitles(items) == [
             "Display Control can't read the settings it saved to restore this display. It keeps trying.",

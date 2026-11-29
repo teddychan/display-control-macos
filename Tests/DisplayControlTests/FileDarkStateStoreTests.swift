@@ -73,6 +73,21 @@ struct FileDarkStateStoreTests {
         #expect(FileManager.default.fileExists(atPath: file.path))
     }
 
+    @Test func uninstallLeavesAnyStateEntryUnreadAndKeepsTheFolder() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // A link reads as nothing saved through load(); the cleanup must not look through it.
+        try FileManager.default.createSymbolicLink(
+            atPath: folder.appending(path: "dark-state.json").path, withDestinationPath: "/nonexistent"
+        )
+        let stray = folder.appending(path: ".DS_Store")
+        FileManager.default.createFile(atPath: stray.path, contents: Data())
+
+        FileDarkStateStore(folder: folder).removeFolderIfNothingSaved()
+
+        #expect(FileManager.default.fileExists(atPath: stray.path))
+    }
+
     @Test func eachBuildRemovesOnlyItsOwnFolder() throws {
         let support = folder
         defer { try? FileManager.default.removeItem(at: support) }

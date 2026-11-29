@@ -22,6 +22,9 @@ protocol LocalInputMonitoring: AnyObject {
     /// class could be watched; on `false` the caller stops it and tries again later.
     func start(onInput: @escaping (LocalInputEvent) -> Void) -> Bool
     func stop()
+    /// Drops input until `date` without counting it toward coalescing, so the first input
+    /// after `date` always gets through.
+    func ignoreInput(until date: Date)
 }
 
 /// The Input Monitoring permission, the only one the app asks for.
@@ -37,12 +40,22 @@ protocol InputMonitoringAccess: AnyObject {
 struct InputCoalescer {
     let interval: TimeInterval
     private var last: [InputDeviceClass: Date] = [:]
+    private var held: Range<Date>?
 
     init(interval: TimeInterval) {
         self.interval = interval
     }
 
+    /// Drops every event from `start` until `end`, and forgets earlier events, so the first
+    /// event after `end` is let through.
+    mutating func hold(until end: Date, from start: Date) {
+        held = start..<max(start, end)
+        last = [:]
+    }
+
     mutating func admit(_ deviceClass: InputDeviceClass, at now: Date) -> Bool {
+        // Only inside the window: a wall clock set backwards must not stretch it.
+        if let held, held.contains(now) { return false }
         // A wall clock set backwards gives a negative gap; let that event through rather than
         // dropping input until the clock catches up.
         if let previous = last[deviceClass] {

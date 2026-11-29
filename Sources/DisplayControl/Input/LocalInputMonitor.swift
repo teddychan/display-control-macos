@@ -6,7 +6,7 @@
 // - Matches devices by their device-level usage page and usage: Generic Desktop keyboard and
 //   keypad, Generic Desktop mouse and pointer, Digitizer touchpad. Only physical devices go
 //   through IOHIDManager; software-posted events (CGEvent posts, automation) and Screen
-//   Sharing input never reach it.
+//   Sharing input never reach it. Devices flagged as virtual HID devices are skipped.
 // - Opens them without seizing, so input is observed, never consumed or delayed. The waking
 //   key reaches the frontmost app as usual.
 // - On each input value, ignores the value entirely and emits one `LocalInputEvent`: the
@@ -46,7 +46,8 @@ final class LocalInputMonitor: LocalInputMonitoring {
             let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
             IOHIDManagerSetDeviceMatchingMultiple(manager, Self.matching(deviceClass) as CFArray)
             let sink = Sink(deviceClass: deviceClass, monitor: self)
-            IOHIDManagerRegisterInputValueCallback(manager, Self.inputValueCallback, Unmanaged.passUnretained(sink).toOpaque())
+            // Each matched device gets its own input callback, unless it is a virtual one.
+            IOHIDManagerRegisterDeviceMatchingCallback(manager, Self.deviceMatchedCallback, Unmanaged.passUnretained(sink).toOpaque())
             IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
             // Fails for keyboards without Input Monitoring.
             if IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone)) != kIOReturnSuccess {
@@ -66,6 +67,10 @@ final class LocalInputMonitor: LocalInputMonitoring {
         managers = []
         sinks = []
         onInput = nil
+    }
+
+    func ignoreInput(until date: Date) {
+        coalescer.hold(until: date, from: Date())
     }
 
     fileprivate func inputHappened(_ deviceClass: InputDeviceClass) {
@@ -103,6 +108,15 @@ final class LocalInputMonitor: LocalInputMonitoring {
         func fire() {
             monitor?.inputHappened(deviceClass)
         }
+    }
+
+    /// A device matched by usage. A virtual HID device is software (automation, a remote
+    /// control tool), not a physical one at the Mac, so it gets no input callback. The flag is
+    /// a device-level property, `kIOHIDVirtualHIDevice` in IOHIDParameter.h.
+    private static let deviceMatchedCallback: IOHIDDeviceCallback = { context, _, _, device in
+        guard let context else { return }
+        if (IOHIDDeviceGetProperty(device, "HIDVirtualDevice" as CFString) as? Bool) == true { return }
+        IOHIDDeviceRegisterInputValueCallback(device, inputValueCallback, context)
     }
 
     /// The input value callback, on the main run loop. It never looks at `value`.

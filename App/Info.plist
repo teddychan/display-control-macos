@@ -8,6 +8,8 @@
 	<string>Display Control</string>
 	<key>CFBundleExecutable</key>
 	<string>DisplayControl</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.dragonapp.display-control</string>
 	<key>CFBundleLocalizations</key>

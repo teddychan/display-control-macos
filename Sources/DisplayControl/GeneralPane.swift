@@ -83,7 +83,7 @@ private struct GeneralPaneView: View {
         }
     }
 
-    /// Auto-dim is paused, as the menu says, with a link to grant Input Monitoring in Permissions
+    /// Dark When Away is paused, as the menu says, with a link to grant Input Monitoring in Permissions
     /// when that is the reason.
     private var paused: some View {
         let needsPermission = autoDim.status.needsInputMonitoring

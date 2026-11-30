@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>other</key>
-			<string>%d분 동안 입력 없음</string>
+			<string>%d분</string>
 		</dict>
 	</dict>
 </dict>

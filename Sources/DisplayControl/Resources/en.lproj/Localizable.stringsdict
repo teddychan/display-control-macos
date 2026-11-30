@@ -29,9 +29,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Goes dark after %d minute idle</string>
+			<string>Goes dark after %d minute away</string>
 			<key>other</key>
-			<string>Goes dark after %d minutes idle</string>
+			<string>Goes dark after %d minutes away</string>
 		</dict>
 	</dict>
 	<key>app.general.goDarkAfter.minutes</key>
@@ -45,9 +45,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d minute idle</string>
+			<string>%d minute</string>
 			<key>other</key>
-			<string>%d minutes idle</string>
+			<string>%d minutes</string>
 		</dict>
 	</dict>
 </dict>

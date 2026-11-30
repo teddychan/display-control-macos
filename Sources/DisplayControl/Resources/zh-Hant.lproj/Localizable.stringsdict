@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>other</key>
-			<string>閒置 %d 分鐘</string>
+			<string>%d 分鐘</string>
 		</dict>
 	</dict>
 </dict>

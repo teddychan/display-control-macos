@@ -229,13 +229,13 @@ struct DisplayChoiceTests {
             onDarkNow: {}, onLightNow: {}, onDimAfter: { rig.autoDim.dimAfterMinutes = $0 }
         ) { menu.addItem(item) }
         rig.autoDim.onChange = { StatusMenu.apply(state(), to: menu) }
-        let autoDimItem = try #require(menu.items.first { $0.title == L("app.menu.autoDim") })
+        let autoDimItem = try #require(menu.items.first { $0.title == L("app.menu.turnAutoDimOff") })
         let dimAfter = try #require(menu.items.first { $0.title == L("app.menu.dimAfter") }?.submenu)
 
-        // What the Auto-dim switch and the Go dark after popup write.
+        // What the Dark When Away switch and the Go dark after popup write.
         rig.autoDim.autoDim = false
         rig.autoDim.dimAfterMinutes = 15
-        #expect(autoDimItem.state == .off)
+        #expect(autoDimItem.title == L("app.menu.turnAutoDimOn"))
         #expect(dimAfter.items.filter { $0.state == .on }.map(\.tag) == [15])
 
         // The menu, read back where the Settings controls read.

@@ -35,7 +35,7 @@ enum StatusMenu {
 
     /// What the app's own items show.
     struct State: Equatable {
-        /// The running bundle's name, for the permission-missing line.
+        /// The running bundle's name, for the saved-state warning.
         var appName: String
         var status: AutoDimStatus
     }
@@ -44,8 +44,6 @@ enum StatusMenu {
         case stateLine = 1, darkNow, lightNow, allowInputMonitoring, autoDim, dimAfter
     }
 
-    /// Allow Input Monitoring… (shown only while it's missing), the disabled state line, a
-    /// separator, Auto-dim, Dark Now, Light Now and the Dim After submenu.
     static func appItems(
         _ state: State,
         onAllowInputMonitoring: @escaping () -> Void,
@@ -60,9 +58,10 @@ enum StatusMenu {
         allow.tag = Tag.allowInputMonitoring.rawValue
         let stateLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         stateLine.tag = Tag.stateLine.rawValue
-        let autoDim = ActionMenuItem(title: L("app.menu.autoDim"), symbolName: "timer", handler: {})
-        // Toggles what the menu shows, which is the state it was last given.
-        autoDim.handler = { [unowned autoDim] in onAutoDim(autoDim.state != .on) }
+        let autoDim = ActionMenuItem(title: "", symbolName: nil, handler: {})
+        autoDim.handler = { [unowned autoDim] in
+            if let enable = autoDim.representedObject as? Bool { onAutoDim(enable) }
+        }
         autoDim.tag = Tag.autoDim.rawValue
         let dark = ActionMenuItem(title: L("app.menu.darkNow"), symbolName: "moon.fill", handler: onDarkNow)
         dark.tag = Tag.darkNow.rawValue
@@ -81,7 +80,7 @@ enum StatusMenu {
             submenu.addItem(choice)
         }
         dimAfter.submenu = submenu
-        let items = [allow, stateLine, .separator(), autoDim, dark, light, dimAfter]
+        let items = [stateLine, allow, autoDim, dimAfter, .separator(), dark, light]
         update(items, with: state)
         return items
     }
@@ -108,8 +107,9 @@ enum StatusMenu {
                 item.subtitle = stateDetail(state)
                 item.isEnabled = false
             case .autoDim:
-                item.state = status.autoDim ? .on : .off
-                item.isEnabled = status.autoDimEnabled
+                item.title = L(status.autoDim ? "app.menu.turnAutoDimOff" : "app.menu.turnAutoDimOn")
+                item.representedObject = !status.autoDim
+                item.isEnabled = status.autoDim || status.autoDimEnabled
             case .darkNow:
                 item.isEnabled = status.darkNowEnabled
             case .lightNow:
@@ -128,31 +128,30 @@ enum StatusMenu {
 
     private static func stateLine(_ state: State) -> String {
         let status = state.status
+        if !status.autoDim { return L("app.menu.state.autoDimOff") }
         if status.isBlocked || !status.isWatching { return L("app.menu.state.paused") }
-        guard let name = status.displayName else { return L("app.menu.state.noDisplay") }
-        if status.heldElsewhere { return L("app.menu.state.heldElsewhere") }
-        return String(format: L(status.isDark ? "app.menu.state.dark" : "app.menu.state.light"), name)
+        return L("app.menu.state.autoDimOn")
     }
 
     /// Why auto-dim is paused, for the menu and Settings: Input Monitoring is missing, this
     /// copy's saved state can't be read, or the keyboard and trackpad monitor couldn't open.
     static func pausedDetail(_ status: AutoDimStatus, appName: String) -> String {
-        if status.needsInputMonitoring { return String(format: L("app.menu.state.pausedDetail"), appName) }
+        if status.needsInputMonitoring { return L("app.menu.state.pausedDetail") }
         if status.savedStateUnreadable {
             return String(format: L("app.menu.state.savedStateUnreadable"), appName)
         }
         return L("app.menu.state.monitorUnavailable")
     }
 
-    private static func stateDetail(_ state: State) -> String? {
+    private static func stateDetail(_ state: State) -> String {
         let status = state.status
         if status.isBlocked || !status.isWatching {
             return pausedDetail(status, appName: state.appName)
         }
-        guard let name = status.displayName else { return nil }
-        if status.heldElsewhere { return name }
-        if status.isDark { return L("app.menu.state.darkDetail") }
-        if !status.autoDim { return L("app.menu.state.autoDimOff") }
+        guard let name = status.displayName else { return L("app.menu.state.noDisplay") }
+        if status.heldElsewhere { return L("app.menu.state.heldElsewhere") }
+        if status.isDark { return String(format: L("app.menu.state.darkDetail"), name) }
+        if !status.autoDim { return L("app.menu.state.offDetail") }
         if status.waitsForLocalInput { return L("app.menu.state.waitingForInput") }
         return LCount("app.menu.state.lightDetail", status.dimAfterMinutes)
     }

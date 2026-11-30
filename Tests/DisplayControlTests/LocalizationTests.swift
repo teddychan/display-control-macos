@@ -32,7 +32,7 @@ struct LocalizationTests {
 
     /// Every language's minute strings, for 1 and for many (Russian also for 2 to 4).
     private static let minutes: [String: [Int: (choice: String, idle: String)]] = [
-        "en": [1: ("1 Minute", "Goes dark after 1 minute idle"), 5: ("5 Minutes", "Goes dark after 5 minutes idle")],
+        "en": [1: ("1 Minute", "Goes dark after 1 minute away"), 5: ("5 Minutes", "Goes dark after 5 minutes away")],
         "es": [1: ("1 minuto", "Se oscurece tras 1 minuto de inactividad"),
                5: ("5 minutos", "Se oscurece tras 5 minutos de inactividad")],
         "fr": [1: ("1 minute", "S'assombrit après 1 minute d'inactivité"),
@@ -48,21 +48,20 @@ struct LocalizationTests {
     ]
 
     /// Settings' Go dark after choices, for 1 and for many (Russian also for 2 to 4).
-    private static let idleChoices: [String: [Int: String]] = [
-        "en": [1: "1 minute idle", 5: "5 minutes idle"],
-        "es": [1: "1 minuto de inactividad", 5: "5 minutos de inactividad"],
-        "fr": [1: "1 minute d'inactivité", 5: "5 minutes d'inactivité"],
-        "ja": [1: "1分間操作なし", 5: "5分間操作なし"],
-        "ko": [1: "1분 동안 입력 없음", 5: "5분 동안 입력 없음"],
-        "ru": [1: "1 минута бездействия", 2: "2 минуты бездействия", 5: "5 минут бездействия",
-               60: "60 минут бездействия"],
-        "zh-Hans": [1: "闲置 1 分钟", 5: "闲置 5 分钟"],
-        "zh-Hant": [1: "閒置 1 分鐘", 5: "閒置 5 分鐘"],
+    private static let settingsChoices: [String: [Int: String]] = [
+        "en": [1: "1 minute", 5: "5 minutes"],
+        "es": [1: "1 minuto", 5: "5 minutos"],
+        "fr": [1: "1 minute", 5: "5 minutes"],
+        "ja": [1: "1分", 5: "5分"],
+        "ko": [1: "1분", 5: "5분"],
+        "ru": [1: "1 минуту", 2: "2 минуты", 5: "5 минут", 60: "60 минут"],
+        "zh-Hans": [1: "1 分钟", 5: "5 分钟"],
+        "zh-Hant": [1: "1 分鐘", 5: "5 分鐘"],
     ]
 
     @Test func goDarkAfterChoicesUseEachLanguagesPlurals() {
-        #expect(Set(Self.idleChoices.keys) == Set(languages))
-        for (language, cases) in Self.idleChoices {
+        #expect(Set(Self.settingsChoices.keys) == Set(languages))
+        for (language, cases) in Self.settingsChoices {
             for (count, expected) in cases {
                 #expect(plural("app.general.goDarkAfter.minutes", count, in: language) == expected, "\(language) \(count)")
             }

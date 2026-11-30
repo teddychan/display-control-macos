@@ -9,4 +9,6 @@
   input.
 - **Remote input**: input arriving through a Screen Sharing session; never counts as Local input.
 - **Idle**: the time since the last Local input.
+- **Dark When Away**: the feature formerly called Auto-dim. It takes the chosen display Dark
+  after the Go dark after interval and returns it to Light on Local input.
 - **Remote session**: an inbound Apple Screen Sharing / Remote Management connection.

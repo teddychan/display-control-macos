@@ -70,7 +70,7 @@ struct PermissionWindowTests {
 
         #expect(text.title == "Allow Input Monitoring")
         #expect(text.body == "Display Control turns your Studio Display dark when nobody is at the Mac. To light it the moment you're back, it needs to notice your key presses and trackpad touches.")
-        #expect(text.note == "It only checks that input happened. It never reads or keeps what you type. Until you allow it, auto-dim stays off.")
+        #expect(text.note == "It only checks that input happened. It never reads or keeps what you type. Until you allow it, Dark When Away stays paused.")
         #expect(text.secondary == "Not Now")
         #expect(text.primary == "Open System Settings")
         #expect(!text.monitorUnavailable)
@@ -81,7 +81,7 @@ struct PermissionWindowTests {
 
         #expect(text.monitorUnavailable)
         #expect(text.title == "Can't Watch the Keyboard and Trackpad")
-        #expect(text.body == "Input Monitoring is allowed, but Display Control can't reach your keyboard and trackpad right now. It keeps trying on its own. Until it can, auto-dim stays off, so the display never goes dark with no way to light it.")
+        #expect(text.body == "Input Monitoring is allowed, but Display Control can't reach your keyboard and trackpad right now. It keeps trying on its own. Until it can, Dark When Away stays paused, so the display never goes dark with no way to light it.")
         #expect(text.note == "If this doesn't clear up, turn Display Control off and on again in Input Monitoring. It only checks that input happened. It never reads or keeps what you type.")
         #expect(text.primary == "OK")
         #expect(text.secondary == "Try Again")

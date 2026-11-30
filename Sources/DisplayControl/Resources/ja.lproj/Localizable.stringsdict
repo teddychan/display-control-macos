@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>other</key>
-			<string>%d分間操作なし</string>
+			<string>%d分</string>
 		</dict>
 	</dict>
 </dict>

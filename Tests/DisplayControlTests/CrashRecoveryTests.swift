@@ -1,8 +1,30 @@
 import Foundation
+import ServiceManagement
 import Testing
 @testable import DisplayControl
 
 struct CrashRecoveryTests {
+    @Test func refreshingRegistrationRespectsTheUsersApproval() {
+        #expect(RecoveryRegistration.action(status: .notRegistered, recordedBuild: nil, installedBuild: "current") == .register)
+        #expect(RecoveryRegistration.action(status: .enabled, recordedBuild: "old", installedBuild: "current") == .refresh)
+        #expect(RecoveryRegistration.action(status: .enabled, recordedBuild: "current", installedBuild: "current") == .keep)
+        #expect(RecoveryRegistration.action(status: .requiresApproval, recordedBuild: "old", installedBuild: "current") == .keep)
+    }
+
+    @MainActor
+    @Test(arguments: [".Trash", ".Trashes"])
+    func anAgentCannotReopenATrashedBundle(trash: String) throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let app = root.appending(path: "Display Control.app")
+        let trashed = root.appending(path: "\(trash)/Display Control.app")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: trashed, withIntermediateDirectories: true)
+
+        #expect(CrashRecovery.canOpenBundle(at: app))
+        #expect(!CrashRecovery.canOpenBundle(at: trashed))
+    }
+
     @Test func cleanQuitSuppressesReopeningUntilTheNextManualLaunch() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         let record = CleanQuitRecord(url: url, session: "boot:login")

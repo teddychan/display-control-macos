@@ -8,5 +8,12 @@
   },
   "paneOrder": { "file": "Sources/DisplayControl/SettingsPanes.swift" },
   "traits": ["sparkle"],
-  "exceptions": []
+  "exceptions": [
+    {
+      "rule": "R7",
+      "path": "Sources/DisplayControl/CrashRecovery.swift",
+      "reason": "The launch-at-login setting controls a recovery LaunchAgent. DragonKit LoginItem only supports mainApp and is used to remove the legacy registration.",
+      "sanctionedBy": "teddychan"
+    }
+  ]
 }

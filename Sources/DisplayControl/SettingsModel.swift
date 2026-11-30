@@ -37,13 +37,16 @@ final class SettingsModel {
     static let suiteName = DragonSettingsSuite.standardName(for: AppIdentity.bundleID)
 
     private let store: DragonSettingsStore<AppSettings>
-    private let setLoginItem: (Bool) -> Void
+    private let setLoginItem: @MainActor (Bool) -> Void
     private var settings: AppSettings {
         didSet { store.save(settings) }
     }
 
     /// The parameters exist for tests; the app uses the defaults.
-    init(suiteName: String = SettingsModel.suiteName, setLoginItem: @escaping (Bool) -> Void = LoginItem.setEnabled) {
+    init(
+        suiteName: String = SettingsModel.suiteName,
+        setLoginItem: @escaping @MainActor (Bool) -> Void = CrashRecovery.setEnabled
+    ) {
         let store = DragonSettingsStore(suiteName: suiteName, defaultValue: AppSettings())
         self.store = store
         self.setLoginItem = setLoginItem

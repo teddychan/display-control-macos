@@ -38,8 +38,8 @@ starts the updater, and `run.sh` removes `SUFeedURL` from its plist.
 ## Project rules
 
 - Follow DragonKit's `CONFORMANCE.md`. Menu lifecycle items come only from
-  `DragonAppMenu.items` (Settings… appears once), launch at login only through `LoginItem`,
-  Settings panes in canon order in `Sources/DisplayControl/SettingsPanes.swift`.
+  `DragonAppMenu.items` (Settings… appears once). Settings panes are in canon order.
+  The recovery LaunchAgent handles launch at login under the scoped R7 exception.
 - Every user-visible string ships in all eight languages: en, es, fr, ja, ko, ru, zh-Hans,
   zh-Hant.
 - Bundle inputs (`Info.plist`, icon, entitlements) live in `App/`.

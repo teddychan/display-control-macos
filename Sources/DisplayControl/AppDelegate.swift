@@ -173,6 +173,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let copies = { (id: String) in
             NSRunningApplication.runningApplications(withBundleIdentifier: id).map(\.processIdentifier)
         }
+        if !bundleExists {
+            CrashRecovery.setEnabled(false)
+        } else if copies(AppIdentity.bundleID).allSatisfy({ $0 == currentPID }) {
+            CrashRecovery.appQuit()
+        }
         if UninstallPolicy.removesDisplayLocks(
             bundleExists: bundleExists,
             runningCopies: copies(AppIdentity.releaseBundleID) + copies("\(AppIdentity.releaseBundleID).debug"),

@@ -47,6 +47,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN_DIR/$SOURCE_BIN_NAME" "$APP/Contents/MacOS/$DEBUG_BIN_NAME"
 cp "$BUNDLE_INPUTS/Info.plist" "$APP/Contents/Info.plist"
+cp "$BUNDLE_INPUTS/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 PLIST="$APP/Contents/Info.plist"
 PB=/usr/libexec/PlistBuddy

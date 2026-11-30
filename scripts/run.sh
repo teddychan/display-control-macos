@@ -14,6 +14,13 @@ DEBUG_APP_NAME="$RELEASE_APP_NAME Debug"
 DEBUG_BUNDLE_ID="$RELEASE_BUNDLE_ID.debug"
 DEBUG_BIN_NAME="$DEBUG_APP_NAME"
 BUNDLE_INPUTS="App"   # CONFORMANCE §R16
+SIGNING_IDENTITY="Developer ID Application: Lung Sang Chan (4AF3KGGV29)"
+LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
+
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --build-only ) ]]; then
+  echo "Usage: $0 [--build-only]" >&2
+  exit 2
+fi
 
 swift build -c debug
 BIN_DIR="$(swift build -c debug --show-bin-path)"
@@ -28,7 +35,7 @@ if [[ "$DEBUG_APP_NAME" != *" Debug" || "$DEBUG_APP_NAME" == */* \
   echo "error: refusing to package or clean a non-Debug identity" >&2
   exit 1
 fi
-if [[ -e "$INSTALLED" ]]; then
+if [[ $# -eq 0 && -e "$INSTALLED" ]]; then
   INSTALLED_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INSTALLED/Contents/Info.plist" 2>/dev/null || true)"
   if [[ "$INSTALLED_ID" != "$DEBUG_BUNDLE_ID" ]]; then
     echo "error: refusing to replace '$INSTALLED' (bundle id '$INSTALLED_ID')" >&2
@@ -97,9 +104,19 @@ if [[ ! -d "$BIN_DIR/Sparkle.framework" ]]; then
 fi
 cp -R "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/"
 
-# Ad-hoc, never with the hardened runtime: an ad-hoc Sparkle.framework has no Team ID and
-# Library Validation would refuse it.
-codesign --force --deep --sign - "$APP" >/dev/null
+# Use Developer ID so the designated requirement uses the Debug bundle ID and team across rebuilds.
+if ! codesign --force --deep --timestamp=none --keychain "$LOGIN_KEYCHAIN" \
+      --sign "$SIGNING_IDENTITY" "$APP" >/dev/null; then
+  echo "error: Debug signing requires an accessible '$SIGNING_IDENTITY' identity in the login keychain." >&2
+  exit 1
+fi
+codesign --verify --deep --strict "$APP"
+
+if [[ $# -eq 1 ]]; then
+  echo "Built $DEBUG_APP_NAME v$SHORT Debug (build $BUILD)"
+  echo "  path: $APP"
+  exit 0
+fi
 
 # Quit the running Debug copy, selected by its exact bundle id so a release copy is never
 # touched, and wait for it to exit before its bundle is replaced.

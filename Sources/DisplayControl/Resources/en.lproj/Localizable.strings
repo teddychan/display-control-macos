@@ -4,7 +4,7 @@
 "app.general.startup" = "Startup";
 "app.general.launchAtLogin" = "Launch at login";
 "app.general.launchAtLoginHint" = "Open Display Control when you log in and reopen it if it crashes.";
-"app.general.recoveryApproval" = "Allow Display Control in Login Items & Extensions to enable crash recovery.";
+"app.general.recoveryApproval" = "Allow %@ in Login Items & Extensions to enable crash recovery.";
 "app.general.recoveryOpenLoginItems" = "Open Login Items";
 "app.general.recoveryUnavailable" = "Crash recovery is unavailable. macOS could not register its background item.";
 "app.general.menuBar" = "Menu Bar";

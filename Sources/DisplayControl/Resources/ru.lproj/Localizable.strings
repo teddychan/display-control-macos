@@ -4,7 +4,7 @@
 "app.general.startup" = "Запуск";
 "app.general.launchAtLogin" = "Запускать при входе в систему";
 "app.general.launchAtLoginHint" = "Запускать Display Control при входе в систему и перезапускать после сбоя.";
-"app.general.recoveryApproval" = "Чтобы включить восстановление после сбоя, разрешите Display Control в разделе «Объекты входа и расширения».";
+"app.general.recoveryApproval" = "Чтобы включить восстановление после сбоя, разрешите %@ в разделе «Объекты входа и расширения».";
 "app.general.recoveryOpenLoginItems" = "Открыть объекты входа";
 "app.general.recoveryUnavailable" = "Восстановление после сбоя недоступно. macOS не удалось зарегистрировать фоновый объект.";
 "app.general.menuBar" = "Строка меню";

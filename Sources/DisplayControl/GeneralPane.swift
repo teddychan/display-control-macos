@@ -27,7 +27,7 @@ private struct GeneralPaneView: View {
                     .dragonAnnotation(LocalizedStringKey(L("app.general.launchAtLoginHint")))
                 if let issue = CrashRecovery.availability.issue {
                     if issue == .approvalRequired {
-                        Text(L("app.general.recoveryApproval"))
+                        Text(String(format: L("app.general.recoveryApproval"), AppIdentity.displayName))
                         Button(L("app.general.recoveryOpenLoginItems"), action: CrashRecovery.openLoginItemsSettings)
                             .buttonStyle(.link)
                     } else {

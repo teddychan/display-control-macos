@@ -16,6 +16,10 @@ swift test
 
 See `AGENTS.md` for the Debug build identity and the display rules.
 
+## Crash recovery
+
+**Launch at login** also enables crash recovery. With the setting on and the background item allowed in macOS System Settings, Display Control reopens after a crash or force quit and restores the display's saved brightness and auto-brightness. Using **Quit** leaves it closed until you open it again or next log in. Turn off **Launch at login** to disable both automatic behaviors.
+
 ## License
 
 MIT, see LICENSE.

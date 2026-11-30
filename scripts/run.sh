@@ -63,6 +63,9 @@ stamp CFBundleIdentifier "$DEBUG_BUNDLE_ID"
 stamp CFBundleExecutable "$DEBUG_BIN_NAME"
 stamp DragonBuildChannel Debug
 
+mkdir -p "$APP/Contents/Library/LaunchAgents"
+cp "$BUNDLE_INPUTS/LaunchAgentsDebug/$DEBUG_BUNDLE_ID.recovery.plist" "$APP/Contents/Library/LaunchAgents/"
+
 # Build number = git commit count; commit date = HEAD's committer date. Together they make
 # About's version line identify one commit: "v0.1.0 Debug (n) · <date> UTC".
 BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"

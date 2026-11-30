@@ -4,7 +4,7 @@
 "app.general.startup" = "起動";
 "app.general.launchAtLogin" = "ログイン時に起動";
 "app.general.launchAtLoginHint" = "ログイン時に Display Control を起動し、異常終了した場合は再起動します。";
-"app.general.recoveryApproval" = "クラッシュからの復旧を有効にするには、「ログイン項目と機能拡張」で Display Control を許可してください。";
+"app.general.recoveryApproval" = "クラッシュからの復旧を有効にするには、「ログイン項目と機能拡張」で %@ を許可してください。";
 "app.general.recoveryOpenLoginItems" = "ログイン項目を開く";
 "app.general.recoveryUnavailable" = "クラッシュからの復旧を利用できません。macOS がバックグラウンド項目を登録できませんでした。";
 "app.general.menuBar" = "メニューバー";

@@ -4,7 +4,7 @@
 "app.general.startup" = "Démarrage";
 "app.general.launchAtLogin" = "Ouvrir à la connexion";
 "app.general.launchAtLoginHint" = "Ouvre Display Control à la connexion et le relance s’il se ferme de façon inattendue.";
-"app.general.recoveryApproval" = "Autorisez Display Control dans Ouverture et extensions pour activer la récupération après un plantage.";
+"app.general.recoveryApproval" = "Autorisez %@ dans Ouverture et extensions pour activer la récupération après un plantage.";
 "app.general.recoveryOpenLoginItems" = "Ouvrir les réglages d’ouverture";
 "app.general.recoveryUnavailable" = "La récupération après un plantage est indisponible. macOS n’a pas pu enregistrer l’élément en arrière-plan.";
 "app.general.menuBar" = "Barre des menus";

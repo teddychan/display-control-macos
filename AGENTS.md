@@ -68,6 +68,14 @@ Every change keeps these true.
    reads key usages, usage pages, key codes, element values or characters, never stores them, and
    never uses CGEventTap or NSEvent key monitors. The first-run screen promises "It never reads or
    keeps what you type"; that must stay true.
+
+   Any PR that adds or changes code capable of reading keyboard input must put
+   `Reads keyboard input: yes` at the top of its PR body. This includes `IOHIDManager` matching
+   keyboard usages, `IOHIDValueGetIntegerValue` on keyboard elements, `CGEventTap`, `NSEvent` global
+   key monitors, and similar APIs. Get approval from a security or code reviewer before merge.
+   Never self-merge such a PR.
+
+   Display Control holds Input Monitoring permission, and macOS retains it across rebuilds signed with the same identity, so the new code runs with that permission.
 7. The app never swallows the waking key: it passes through, as it does when macOS wakes a
    display.
 8. Quitting restores the display; after a crash the next launch restores it from saved pre-dark

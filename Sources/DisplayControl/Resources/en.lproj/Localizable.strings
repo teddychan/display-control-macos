@@ -20,10 +20,9 @@
 "app.menu.darkNow" = "Dark Now";
 "app.menu.lightNow" = "Light Now";
 "app.display.unnamed" = "Display";
-"app.whatsNew.summary" = "Crash recovery and two fixes for restoring the display.";
-"app.whatsNew.added1" = "With Launch at login on and the background item allowed in System Settings, macOS reopens Display Control within seconds of a crash. The app restores the display’s saved settings. A normal Quit leaves the app closed.";
-"app.whatsNew.fixed1" = "Light Now works whenever the display is dark, even without Input Monitoring permission.";
-"app.whatsNew.fixed2" = "The display lights up if you disconnect the last connected keyboard, trackpad, or mouse while it’s dark.";
+"app.whatsNew.summary" = "A new app icon and clearer menu controls.";
+"app.whatsNew.added1" = "Display Control has a new indigo moon icon.";
+"app.whatsNew.changed1" = "Auto-dim is now called Dark When Away. The menu spells out On, Off, or Paused and shows a single Turn On or Turn Off command.";
 "app.settings.windowTitle" = "%@ Settings";
 "app.menu.allowInputMonitoring" = "Allow Input Monitoring…";
 "app.menu.state.paused" = "Dark When Away: Paused";

@@ -20,10 +20,9 @@
 "app.menu.darkNow" = "Assombrir maintenant";
 "app.menu.lightNow" = "Rallumer maintenant";
 "app.display.unnamed" = "Écran";
-"app.whatsNew.summary" = "Récupération après un plantage et deux correctifs pour rallumer l’écran.";
-"app.whatsNew.added1" = "Si Ouvrir à la connexion est activé et que l’élément en arrière-plan est autorisé dans Réglages Système, macOS relance Display Control quelques secondes après un plantage. L’app rétablit les réglages enregistrés de l’écran. Si vous quittez l’app normalement, elle reste fermée.";
-"app.whatsNew.fixed1" = "Rallumer maintenant fonctionne dès que l’écran est sombre, même sans autorisation de Surveillance de l’entrée.";
-"app.whatsNew.fixed2" = "Si vous déconnectez le dernier clavier, trackpad ou souris alors que l’écran est sombre, l’écran se rallume.";
+"app.whatsNew.summary" = "Une nouvelle icône et des commandes de menu plus claires.";
+"app.whatsNew.added1" = "Display Control a une nouvelle icône représentant une lune indigo.";
+"app.whatsNew.changed1" = "L’assombrissement automatique s’appelle désormais « Écran noir en votre absence ». Le menu indique si la fonction est activée, désactivée ou en pause et affiche une seule commande pour l’activer ou la désactiver.";
 "app.settings.windowTitle" = "Réglages de %@";
 "app.menu.allowInputMonitoring" = "Autoriser la surveillance de l'entrée…";
 "app.menu.state.paused" = "Écran noir en votre absence : en pause";

@@ -20,10 +20,9 @@
 "app.menu.darkNow" = "今すぐ暗くする";
 "app.menu.lightNow" = "今すぐ明るくする";
 "app.display.unnamed" = "ディスプレイ";
-"app.whatsNew.summary" = "クラッシュ後の復旧に対応し、ディスプレイを元の明るさに戻す処理を2か所修正しました。";
-"app.whatsNew.added1" = "「ログイン時に起動」がオンで、システム設定でバックグラウンド項目が許可されていれば、クラッシュから数秒で macOS が Display Control を再起動します。アプリは保存済みのディスプレイ設定を復元します。通常どおり終了した場合は、アプリは閉じたままです。";
-"app.whatsNew.fixed1" = "ディスプレイが暗いときは、入力監視の許可がなくても「今すぐ明るくする」を使えます。";
-"app.whatsNew.fixed2" = "ディスプレイが暗いときに、キーボード、トラックパッド、マウスのうち最後に残った機器を取り外すと、元の明るさに戻ります。";
+"app.whatsNew.summary" = "アプリのアイコンが新しくなり、メニューの操作が分かりやすくなりました。";
+"app.whatsNew.added1" = "Display Control のアイコンが藍色の月に変わりました。";
+"app.whatsNew.changed1" = "「自動調光」は「離席時に画面を暗くする」に変わりました。メニューには「オン」「オフ」「一時停止中」のいずれかが表示され、切り替え項目は「オンにする」か「オフにする」の一つだけです。";
 "app.settings.windowTitle" = "%@ 設定";
 "app.menu.allowInputMonitoring" = "入力監視を許可…";
 "app.menu.state.paused" = "離席時に画面を暗くする：一時停止中";

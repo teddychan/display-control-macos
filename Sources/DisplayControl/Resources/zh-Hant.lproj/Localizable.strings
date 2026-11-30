@@ -20,10 +20,9 @@
 "app.menu.darkNow" = "立即變暗";
 "app.menu.lightNow" = "立即點亮";
 "app.display.unnamed" = "顯示器";
-"app.whatsNew.summary" = "新增當機復原功能，並修正兩個恢復螢幕亮度的問題。";
-"app.whatsNew.added1" = "開啟「登入時啟動」並在「系統設定」中允許背景項目後，如果 Display Control 當機，macOS 會在幾秒內重新開啟它。App 會還原已儲存的顯示器設定。正常結束後，App 會保持關閉。";
-"app.whatsNew.fixed1" = "只要顯示器處於變暗狀態，就可以選擇「立即點亮」，即使沒有輸入監控權限也能使用。";
-"app.whatsNew.fixed2" = "顯示器變暗時，如果中斷最後一個已連接的鍵盤、觸控式軌跡板或滑鼠，顯示器就會恢復亮度。";
+"app.whatsNew.summary" = "全新的 App 圖示，選單操作也更清楚。";
+"app.whatsNew.added1" = "Display Control 換上了靛藍色月亮圖示。";
+"app.whatsNew.changed1" = "「自動變暗」現在稱為「離開時變暗」。選單會以文字顯示已開啟、已關閉或已暫停，並只顯示「開啟」或「關閉」其中一個選項。";
 "app.settings.windowTitle" = "%@ 設定";
 "app.menu.allowInputMonitoring" = "允許輸入監控…";
 "app.menu.state.paused" = "離開時變暗：已暫停";

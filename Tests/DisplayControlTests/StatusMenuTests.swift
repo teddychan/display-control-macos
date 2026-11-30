@@ -124,7 +124,7 @@ struct StatusMenuTests {
 
         #expect(shown(items) == [
             "Allow Input Monitoring…", "Auto-dim is paused (off)", "---",
-            "Auto-dim (off)", "Dark Now (off)", "Light Now (off)", "Dim After",
+            "Auto-dim (off)", "Dark Now (off)", isDark ? "Light Now" : "Light Now (off)", "Dim After",
         ])
         let stateLine = items.first { $0.title == "Auto-dim is paused" }
         #expect(stateLine?.subtitle == "Display Control needs Input Monitoring to notice when you're back at the desk.")
@@ -144,15 +144,17 @@ struct StatusMenuTests {
         #expect(items.first { $0.title.hasPrefix("Another copy") }?.subtitle == "Studio Display")
     }
 
-    @Test func aMonitorThatFailedToOpenShowsAutoDimPausedWithoutAskingForThePermission() {
+    @Test(arguments: [false, true])
+    func aMonitorThatFailedToOpenShowsAutoDimPausedWithoutAskingForThePermission(isDark: Bool) {
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
-        var state = light
+        var state = isDark ? dark : light
         state.status.isWatching = false
         state.status.canGoDark = false
         let items = appItems(state)
 
         #expect(shown(items) == [
-            "Auto-dim is paused (off)", "---", "Auto-dim", "Dark Now (off)", "Light Now (off)", "Dim After",
+            "Auto-dim is paused (off)", "---", "Auto-dim", "Dark Now (off)",
+            isDark ? "Light Now" : "Light Now (off)", "Dim After",
         ])
         #expect(subtitles(items) == ["Can't watch the keyboard and trackpad right now"])
     }

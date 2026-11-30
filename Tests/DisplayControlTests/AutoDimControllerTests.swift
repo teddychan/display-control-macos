@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import DragonKit
 @testable import DisplayControl
 
 /// A monotonic clock the test moves by hand.
@@ -418,6 +419,33 @@ struct AutoDimControllerTests {
         #expect(rig.autoDim.status.needsInputMonitoring)
         rig.advance(minutes: 60)
         #expect(!rig.display.isDark)
+    }
+
+    @Test func lightNowRetriesAFailedRestoreAfterPermissionIsRevoked() throws {
+        let rig = make()
+        defer { rig.suite.remove() }
+        rig.autoDim.darkNow()
+        try #require(rig.display.isDark)
+
+        rig.hardware.failingWrite = "brightness"
+        rig.access.isGranted = false
+        rig.input.refreshPermission()
+        try #require(rig.autoDim.status.isDark)
+        try #require(rig.autoDim.status.needsInputMonitoring)
+
+        let items = StatusMenu.appItems(
+            .init(appName: "Display Control", status: rig.autoDim.status),
+            onAllowInputMonitoring: {}, onAutoDim: { _ in }, onDarkNow: {},
+            onLightNow: rig.autoDim.lightNow, onDimAfter: { _ in }
+        )
+        let lightNow = try #require(items.first { $0.title == L("app.menu.lightNow") })
+        try #require(lightNow.isEnabled)
+        rig.hardware.failingWrite = nil
+        _ = lightNow.target?.perform(lightNow.action, with: lightNow)
+
+        #expect(!rig.autoDim.status.isDark)
+        #expect(!rig.autoDim.status.lightNowEnabled)
+        #expect(rig.hardware.states[Fixtures.studio.key] == Fixtures.studioState)
     }
 
     @Test func aMonitorThatCannotOpenPausesAutoDim() {

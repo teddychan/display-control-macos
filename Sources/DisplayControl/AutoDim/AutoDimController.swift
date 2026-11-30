@@ -45,7 +45,7 @@ struct AutoDimStatus: Equatable {
     var isBlocked: Bool { needsInputMonitoring || savedStateUnreadable }
     var autoDimEnabled: Bool { !needsInputMonitoring }
     var darkNowEnabled: Bool { canGoDark && !needsInputMonitoring && !heldElsewhere }
-    var lightNowEnabled: Bool { isDark && !needsInputMonitoring }
+    var lightNowEnabled: Bool { isDark }
 }
 
 /// The auto-dim state machine: the one place that decides when the display goes Dark on its

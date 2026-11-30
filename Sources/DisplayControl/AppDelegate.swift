@@ -139,7 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         // The user grants Input Monitoring in System Settings, then comes back.
         NotificationCenter.default.addObserver(
-            self, selector: #selector(refreshInputMonitoring),
+            self, selector: #selector(appBecameActive),
             name: NSApplication.didBecomeActiveNotification, object: nil
         )
         NotificationCenter.default.addObserver(
@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSRunningApplication.runningApplications(withBundleIdentifier: id).map(\.processIdentifier)
         }
         if !bundleExists {
-            CrashRecovery.setEnabled(false)
+            CrashRecovery.uninstall()
         } else if copies(AppIdentity.bundleID).allSatisfy({ $0 == currentPID }) {
             CrashRecovery.appQuit()
         }
@@ -289,8 +289,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func refreshInputMonitoring() {
+    @objc private func appBecameActive() {
         input.refreshPermission()
+        CrashRecovery.setEnabled(model.launchAtLogin)
     }
 
     /// Asks for Input Monitoring and opens System Settings › Privacy & Security › Input

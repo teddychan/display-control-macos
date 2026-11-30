@@ -26,19 +26,17 @@ enum CrashRecovery {
     )
     private static var opening = false
     private static var shouldEnable = false
-    private static var refreshing = false
+    private static var unregistering = false
 
     static func setEnabled(_ enabled: Bool) {
         shouldEnable = enabled
         if !enabled {
             LoginItem.setEnabled(false)
             UserDefaults.standard.removeObject(forKey: registeredBuildKey)
-            if !refreshing && service.status != .notRegistered {
-                do { try service.unregister() } catch { logRegistrationError(error) }
-            }
+            if service.status == .enabled || service.status == .requiresApproval { unregister() }
             return
         }
-        guard !refreshing else { return }
+        guard !unregistering else { return }
         guard let installedBuild, quitRecord.session != nil else {
             log.error("The recovery agent is unavailable. Using the standard login item.")
             LoginItem.setEnabled(true)
@@ -50,18 +48,35 @@ enum CrashRecovery {
         case .register:
             register(installedBuild)
         case .refresh:
-            // Wait for launchd to reap the old agent before registering changed bundle contents.
-            refreshing = true
-            service.unregister { error in
-                Task { @MainActor in
-                    refreshing = false
-                    if let error { logRegistrationError(error) }
-                    else if shouldEnable { register(installedBuild) }
-                }
-            }
+            // Keep a login entry if the app exits before it can register the replacement.
+            LoginItem.setEnabled(true)
+            unregister()
+        case .fallback:
+            log.error("Service Management could not find the recovery agent.")
+            LoginItem.setEnabled(true)
         case .keep:
             // Migrate the registration used by 1.0.0, including when the agent awaits approval.
             LoginItem.setEnabled(false)
+        }
+    }
+
+    static func uninstall() {
+        shouldEnable = false
+        LoginItem.setEnabled(false)
+        if !unregistering && service.status != .notRegistered {
+            do { try service.unregister() } catch { logRegistrationError(error) }
+        }
+    }
+
+    private static func unregister() {
+        guard !unregistering else { return }
+        unregistering = true
+        service.unregister { error in
+            Task { @MainActor in
+                unregistering = false
+                if let error { logRegistrationError(error) }
+                else if shouldEnable, let installedBuild { register(installedBuild) }
+            }
         }
     }
 
@@ -103,15 +118,12 @@ enum CrashRecovery {
         let bundleURL = Bundle.main.bundleURL.resolvingSymlinksInPath()
         let timer = Timer(timeInterval: 1, repeats: true) { _ in
             MainActor.assumeIsolated {
-                guard canOpenBundle(at: bundleURL) else {
-                    exit(EXIT_SUCCESS)
-                }
-                guard !opening, !NSRunningApplication.runningApplications(withBundleIdentifier: AppIdentity.bundleID)
+                guard canOpenBundle(at: bundleURL), !opening,
+                    !NSRunningApplication.runningApplications(withBundleIdentifier: AppIdentity.bundleID)
                     .contains(where: {
                         !$0.isTerminated && $0.processIdentifier != getpid()
-                            && $0.bundleURL?.resolvingSymlinksInPath() == bundleURL
                     }), !quitRecord.wasWrittenInThisSession else { return }
-                guard service.status == .enabled else { exit(EXIT_SUCCESS) }
+                guard service.status == .enabled else { return }
                 opening = true
                 let configuration = NSWorkspace.OpenConfiguration()
                 configuration.activates = false
@@ -149,12 +161,13 @@ enum CrashRecovery {
 }
 
 enum RecoveryRegistration {
-    case register, refresh, keep
+    case register, refresh, fallback, keep
 
     static func action(status: SMAppService.Status, recordedBuild: String?, installedBuild: String) -> Self {
         switch status {
         case .notRegistered: .register
         case .enabled where recordedBuild != installedBuild: .refresh
+        case .notFound: .fallback
         default: .keep
         }
     }

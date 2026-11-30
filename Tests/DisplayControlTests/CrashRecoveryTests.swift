@@ -9,6 +9,7 @@ struct CrashRecoveryTests {
         #expect(RecoveryRegistration.action(status: .enabled, recordedBuild: "old", installedBuild: "current") == .refresh)
         #expect(RecoveryRegistration.action(status: .enabled, recordedBuild: "current", installedBuild: "current") == .keep)
         #expect(RecoveryRegistration.action(status: .requiresApproval, recordedBuild: "old", installedBuild: "current") == .keep)
+        #expect(RecoveryRegistration.action(status: .notFound, recordedBuild: nil, installedBuild: "current") == .fallback)
     }
 
     @MainActor

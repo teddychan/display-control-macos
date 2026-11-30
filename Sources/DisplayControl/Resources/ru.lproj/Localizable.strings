@@ -3,7 +3,7 @@
 "app.pane.general" = "Основные";
 "app.general.startup" = "Запуск";
 "app.general.launchAtLogin" = "Запускать при входе в систему";
-"app.general.launchAtLoginHint" = "Автоматически запускать Display Control при входе в систему.";
+"app.general.launchAtLoginHint" = "Запускать Display Control при входе в систему и перезапускать после сбоя.";
 "app.general.menuBar" = "Строка меню";
 "app.general.showInMenuBar" = "Показывать в строке меню";
 "app.general.showInMenuBarHint" = "Скрыть значок в строке меню. Если при запуске он скрыт, настройки откроются автоматически, чтобы его можно было снова включить.";

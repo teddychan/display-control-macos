@@ -3,7 +3,7 @@
 "app.pane.general" = "一般";
 "app.general.startup" = "起動";
 "app.general.launchAtLogin" = "ログイン時に起動";
-"app.general.launchAtLoginHint" = "ログイン時に Display Control を自動的に起動します。";
+"app.general.launchAtLoginHint" = "ログイン時に Display Control を起動し、異常終了した場合は再起動します。";
 "app.general.menuBar" = "メニューバー";
 "app.general.showInMenuBar" = "メニューバーに表示";
 "app.general.showInMenuBarHint" = "メニューバーのアイコンを非表示にします。起動時に非表示の場合は、再度オンにできるよう設定が自動的に開きます。";

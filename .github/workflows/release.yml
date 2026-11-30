@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   release:
-    uses: teddychan/dragon-release-ci/.github/workflows/release-macos.yml@v6
+    uses: teddychan/dragon-release-ci/.github/workflows/release-macos.yml@v6.11.0
     secrets: inherit
     with:
       # `inputs` exists only for workflow_dispatch; on a tag push it must resolve to false.
@@ -48,6 +48,7 @@ jobs:
       appcast_repo: teddychan/display-control-macos
       swiftpm_working_directory: '.'
       swiftpm_bundle_inputs_directory: App
+      swiftpm_launch_agents_dir: App/LaunchAgents
       swiftpm_product_name: DisplayControl
       swiftpm_app_name_template: 'Display Control'
       swiftpm_sparkle: true

@@ -168,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// before the app quits, so before the restore here that still needs the saved state.
     func applicationWillTerminate(_ notification: Notification) {
         autoDim.quit()
-        let bundleExists = FileManager.default.fileExists(atPath: Bundle.main.bundlePath)
+        let bundleExists = CrashRecovery.canOpenBundle(at: Bundle.main.bundleURL.resolvingSymlinksInPath())
         let currentPID = ProcessInfo.processInfo.processIdentifier
         let copies = { (id: String) in
             NSRunningApplication.runningApplications(withBundleIdentifier: id).map(\.processIdentifier)

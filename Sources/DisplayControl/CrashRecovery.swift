@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import DragonKit
 import OSLog
 import Security
@@ -9,33 +10,73 @@ enum CrashRecovery {
     nonisolated static let agentArgument = "--crash-recovery-agent"
 
     private static let log = Logger(subsystem: AppIdentity.bundleID, category: "crash-recovery")
-    private static let service = SMAppService.agent(plistName: "\(AppIdentity.bundleID).recovery.plist")
+    private static let plistName = "\(AppIdentity.bundleID).recovery.plist"
+    private static let service = SMAppService.agent(plistName: plistName)
+    private static let registeredBuildKey = "crashRecoveryRegisteredBuild"
+    private static let installedBuild: String? = {
+        let plist = Bundle.main.bundleURL.appending(path: "Contents/Library/LaunchAgents/\(plistName)")
+        guard let executable = Bundle.main.executableURL,
+              let program = try? Data(contentsOf: executable, options: .mappedIfSafe),
+              let configuration = try? Data(contentsOf: plist) else { return nil }
+        return "\(SHA256.hash(data: program)) \(SHA256.hash(data: configuration))"
+    }()
     private static let quitRecord = CleanQuitRecord(
         url: FileManager.default.temporaryDirectory.appending(path: "\(AppIdentity.bundleID).clean-quit"),
         session: sessionIdentifier()
     )
     private static var opening = false
+    private static var shouldEnable = false
+    private static var refreshing = false
 
     static func setEnabled(_ enabled: Bool) {
-        if enabled && quitRecord.session == nil {
-            log.error("Could not identify the current login session. Using the standard login item.")
+        shouldEnable = enabled
+        if !enabled {
+            LoginItem.setEnabled(false)
+            UserDefaults.standard.removeObject(forKey: registeredBuildKey)
+            if !refreshing && service.status != .notRegistered {
+                do { try service.unregister() } catch { logRegistrationError(error) }
+            }
+            return
+        }
+        guard !refreshing else { return }
+        guard let installedBuild, quitRecord.session != nil else {
+            log.error("The recovery agent is unavailable. Using the standard login item.")
             LoginItem.setEnabled(true)
             return
         }
-        // Migrate the registration used by 1.0.0. Only the agent should launch this build at login.
-        LoginItem.setEnabled(false)
-        do {
-            switch (enabled, service.status) {
-            case (true, .notRegistered):
-                try service.register()
-            case (false, .enabled), (false, .requiresApproval):
-                try service.unregister()
-            default:
-                break
+
+        let recordedBuild = UserDefaults.standard.string(forKey: registeredBuildKey)
+        switch RecoveryRegistration.action(status: service.status, recordedBuild: recordedBuild, installedBuild: installedBuild) {
+        case .register:
+            register(installedBuild)
+        case .refresh:
+            // Wait for launchd to reap the old agent before registering changed bundle contents.
+            refreshing = true
+            service.unregister { error in
+                Task { @MainActor in
+                    refreshing = false
+                    if let error { logRegistrationError(error) }
+                    else if shouldEnable { register(installedBuild) }
+                }
             }
-        } catch {
-            log.error("Could not change recovery agent registration: \(error.localizedDescription, privacy: .public)")
+        case .keep:
+            // Migrate the registration used by 1.0.0, including when the agent awaits approval.
+            LoginItem.setEnabled(false)
         }
+    }
+
+    private static func register(_ build: String) {
+        do {
+            try service.register()
+            UserDefaults.standard.set(build, forKey: registeredBuildKey)
+        } catch {
+            logRegistrationError(error)
+        }
+        if service.status == .enabled || service.status == .requiresApproval { LoginItem.setEnabled(false) }
+    }
+
+    private static func logRegistrationError(_ error: any Error) {
+        log.error("Could not change recovery agent registration: \(error.localizedDescription, privacy: .public)")
     }
 
     static func appStarted() {
@@ -44,6 +85,12 @@ enum CrashRecovery {
 
     static func appQuit() {
         updateQuitRecord { try quitRecord.write() }
+    }
+
+    static func canOpenBundle(at url: URL) -> Bool {
+        let components = url.pathComponents
+        return !components.contains(".Trash") && !components.contains(".Trashes")
+            && FileManager.default.fileExists(atPath: url.path)
     }
 
     static func runAgent() {
@@ -56,7 +103,7 @@ enum CrashRecovery {
         let bundleURL = Bundle.main.bundleURL.resolvingSymlinksInPath()
         let timer = Timer(timeInterval: 1, repeats: true) { _ in
             MainActor.assumeIsolated {
-                guard FileManager.default.fileExists(atPath: bundleURL.path) else {
+                guard canOpenBundle(at: bundleURL) else {
                     exit(EXIT_SUCCESS)
                 }
                 guard !opening, !NSRunningApplication.runningApplications(withBundleIdentifier: AppIdentity.bundleID)
@@ -98,6 +145,18 @@ enum CrashRecovery {
         guard sysctlbyname("kern.bootsessionuuid", &bootUUID, &size, nil, 0) == 0 else { return nil }
         let uuid = String(decoding: bootUUID.prefix(while: { $0 != 0 }).map(UInt8.init(bitPattern:)), as: UTF8.self)
         return "\(uuid):\(sessionID)"
+    }
+}
+
+enum RecoveryRegistration {
+    case register, refresh, keep
+
+    static func action(status: SMAppService.Status, recordedBuild: String?, installedBuild: String) -> Self {
+        switch status {
+        case .notRegistered: .register
+        case .enabled where recordedBuild != installedBuild: .refresh
+        default: .keep
+        }
     }
 }
 

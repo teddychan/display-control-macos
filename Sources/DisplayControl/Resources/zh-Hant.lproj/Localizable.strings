@@ -4,6 +4,9 @@
 "app.general.startup" = "啟動";
 "app.general.launchAtLogin" = "登入時啟動";
 "app.general.launchAtLoginHint" = "登入時啟動 Display Control，意外結束後自動重新啟動。";
+"app.general.recoveryApproval" = "請在「登入項目與延伸功能」中允許 Display Control，以啟用當機復原。";
+"app.general.recoveryOpenLoginItems" = "打開登入項目";
+"app.general.recoveryUnavailable" = "當機復原無法使用。macOS 無法註冊背景項目。";
 "app.general.menuBar" = "選單列";
 "app.general.showInMenuBar" = "在選單列中顯示";
 "app.general.showInMenuBarHint" = "隱藏選單列圖像。若啟動時已隱藏，將自動打開設定以便重新開啟。";

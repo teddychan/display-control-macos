@@ -4,6 +4,9 @@
 "app.general.startup" = "Inicio";
 "app.general.launchAtLogin" = "Abrir al iniciar sesión";
 "app.general.launchAtLoginHint" = "Abre Display Control al iniciar sesión y vuelve a abrirlo si se cierra inesperadamente.";
+"app.general.recoveryApproval" = "Permite Display Control en Ítems de inicio y extensiones para activar la recuperación tras un fallo.";
+"app.general.recoveryOpenLoginItems" = "Abrir Ítems de inicio";
+"app.general.recoveryUnavailable" = "La recuperación tras un fallo no está disponible. macOS no pudo registrar el ítem en segundo plano.";
 "app.general.menuBar" = "Barra de menús";
 "app.general.showInMenuBar" = "Mostrar en la barra de menús";
 "app.general.showInMenuBarHint" = "Oculta el icono de la barra de menús. Si está oculto al iniciar, los Ajustes se abren automáticamente para que puedas volver a activarlo.";

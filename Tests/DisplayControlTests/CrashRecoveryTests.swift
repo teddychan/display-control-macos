@@ -9,7 +9,17 @@ struct CrashRecoveryTests {
         #expect(RecoveryRegistration.action(status: .enabled, recordedBuild: "old", installedBuild: "current") == .refresh)
         #expect(RecoveryRegistration.action(status: .enabled, recordedBuild: "current", installedBuild: "current") == .keep)
         #expect(RecoveryRegistration.action(status: .requiresApproval, recordedBuild: "old", installedBuild: "current") == .keep)
-        #expect(RecoveryRegistration.action(status: .notFound, recordedBuild: nil, installedBuild: "current") == .fallback)
+    }
+
+    @Test func missingRegistrationAttemptsToRegisterTheBundledAgent() {
+        #expect(RecoveryRegistration.action(status: .notFound, recordedBuild: nil, installedBuild: "current") == .register)
+    }
+
+    @Test func reportsApprovalSeparatelyFromRegistrationFailure() {
+        #expect(RecoveryAvailability.Issue(status: .requiresApproval) == .approvalRequired)
+        #expect(RecoveryAvailability.Issue(status: .notFound) == .unavailable)
+        #expect(RecoveryAvailability.Issue(status: .notRegistered) == .unavailable)
+        #expect(RecoveryAvailability.Issue(status: .enabled) == nil)
     }
 
     @MainActor

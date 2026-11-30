@@ -12,18 +12,35 @@ private let t0 = Date(timeIntervalSinceReferenceDate: 10_000)
 @MainActor
 final class FakeInputMonitor: LocalInputMonitoring {
     private var onInput: ((LocalInputEvent) -> Void)?
+    private var onDeviceAvailabilityChange: (() -> Void)?
+    private(set) var hasConnectedDevice = false
     private(set) var starts = 0
     /// What `start` reports: whether every device class could be watched.
     var opens = true
     var isRunning: Bool { onInput != nil }
 
-    func start(onInput: @escaping (LocalInputEvent) -> Void) -> Bool {
+    func start(
+        onInput: @escaping (LocalInputEvent) -> Void,
+        onDeviceAvailabilityChange: @escaping () -> Void
+    ) -> Bool {
         starts += 1
         self.onInput = onInput
+        self.onDeviceAvailabilityChange = onDeviceAvailabilityChange
         return opens
     }
 
-    func stop() { onInput = nil }
+    func stop() {
+        onInput = nil
+        onDeviceAvailabilityChange = nil
+        hasConnectedDevice = false
+    }
+
+    func setConnectedDeviceCount(_ count: Int) {
+        let hasDevice = count > 0
+        guard hasDevice != hasConnectedDevice else { return }
+        hasConnectedDevice = hasDevice
+        onDeviceAvailabilityChange?()
+    }
 
     var lastActivity: TimeInterval?
 
@@ -143,6 +160,46 @@ struct LocalInputControllerTests {
         #expect(!input.hasInputMonitoring)
         #expect(!monitor.isRunning)
         #expect(changes == 1)
+    }
+
+    @Test func disconnectingTheLastDeviceWhileDarkGoesLightAtOnce() {
+        let (input, display, monitor, _, hardware) = make()
+        var inputs: [LocalInputEvent] = []
+        input.onInput = { inputs.append($0) }
+        #expect(!monitor.hasConnectedDevice)
+
+        monitor.setConnectedDeviceCount(2)
+        #expect(monitor.hasConnectedDevice)
+        input.darkNow()
+        #expect(display.isDark)
+
+        monitor.setConnectedDeviceCount(1)
+        #expect(display.isDark)
+        monitor.setConnectedDeviceCount(0)
+        #expect(!monitor.hasConnectedDevice)
+        #expect(!display.isDark)
+        #expect(hardware.states[Fixtures.studio.key] == Fixtures.studioState)
+
+        monitor.setConnectedDeviceCount(1)
+        #expect(monitor.hasConnectedDevice)
+        #expect(!display.isDark)
+        #expect(input.isWatching && monitor.starts == 1)
+        #expect(inputs.isEmpty)
+
+        input.darkNow()
+        #expect(display.isDark)
+        monitor.send(.pointer)
+        #expect(!display.isDark)
+        #expect(inputs.map(\.deviceClass) == [.pointer])
+    }
+
+    @Test func darkNowStillWorksWithNoConnectedDevice() {
+        let (input, display, monitor, _, _) = make()
+        #expect(!monitor.hasConnectedDevice)
+
+        input.darkNow()
+
+        #expect(display.isDark)
     }
 
     /// The Light a revoke causes reports a display change; whoever reads the input then must
@@ -331,7 +388,7 @@ struct LocalInputMonitorIntegrationTests {
     func syntheticEventsProduceNoCallback() async throws {
         let monitor = LocalInputMonitor()
         var events: [LocalInputEvent] = []
-        #expect(monitor.start { events.append($0) })
+        #expect(monitor.start(onInput: { events.append($0) }, onDeviceAvailabilityChange: {}))
         defer { monitor.stop() }
         // Let the managers open and settle, then watch one second with nothing posted.
         try await Task.sleep(for: .milliseconds(500))

@@ -53,7 +53,13 @@ final class LocalInputController {
         let wasWatching = isWatching
         if granted && !isWatching {
             // A monitor that failed to open (before the grant, say) is opened again.
-            isWatching = monitor.start { [weak self] in self?.inputHappened($0) }
+            isWatching = monitor.start(
+                onInput: { [weak self] in self?.inputHappened($0) },
+                onDeviceAvailabilityChange: { [weak self] in
+                    guard let self, !monitor.hasConnectedDevice, display.isDark else { return }
+                    display.lightNow()
+                }
+            )
             if !isWatching { monitor.stop() }
         } else if !granted && isWatching {
             monitor.stop()

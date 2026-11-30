@@ -18,10 +18,14 @@ struct LocalInputEvent: Equatable, Sendable {
 /// Watches physical keyboards, trackpads and mice for Local input.
 @MainActor
 protocol LocalInputMonitoring: AnyObject {
-    /// Starts watching, calling `onInput` on the main thread. Returns whether every device
-    /// class could be watched; on `false` the caller stops it and tries again later.
-    func start(onInput: @escaping (LocalInputEvent) -> Void) -> Bool
+    /// Delivers input and changes in physical device availability on the main thread.
+    /// Returns whether every device class could be watched.
+    func start(
+        onInput: @escaping (LocalInputEvent) -> Void,
+        onDeviceAvailabilityChange: @escaping () -> Void
+    ) -> Bool
     func stop()
+    var hasConnectedDevice: Bool { get }
     /// Drops input until `date` without counting it toward coalescing, so the first input
     /// after `date` always gets through.
     func ignoreInput(until date: Date)

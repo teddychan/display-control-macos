@@ -7,7 +7,7 @@ enum WhatsNewConfig {
     @MainActor
     static var content: WhatsNewContent {
         WhatsNewContent(
-            date: "2026-11-29",
+            date: "2026-11-30",
             summary: L("app.whatsNew.summary"),
             sections: [
                 ChangeSection(kind: .added, entries: [

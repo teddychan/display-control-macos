@@ -1,0 +1,15 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Display Control</title>
+        <item>
+            <title>1.0.0</title>
+            <pubDate>Mon, 30 Nov 2026 12:34:44 +0000</pubDate>
+            <sparkle:version>62</sparkle:version>
+            <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/teddychan/display-control-macos/releases/download/v1.0.0/DisplayControl-v1.0.0.zip" length="1638476" type="application/octet-stream" sparkle:edSignature="aZhy6DxovUjfeOHqBQk8EFhLMzBIZ1kLXZXoXS6NJ+wmOYxPFY8YdvgOkk2ZXt2r0ATKt90MdgGxspluyBMsDA=="/>
+        </item>
+    </channel>
+</rss>

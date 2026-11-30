@@ -20,10 +20,9 @@
 "app.menu.darkNow" = "Oscurecer ahora";
 "app.menu.lightNow" = "Iluminar ahora";
 "app.display.unnamed" = "Pantalla";
-"app.whatsNew.summary" = "Recuperación tras un fallo y dos correcciones al recuperar el brillo de la pantalla.";
-"app.whatsNew.added1" = "Si activas Abrir al iniciar sesión y permites el ítem en segundo plano en Ajustes del Sistema, macOS vuelve a abrir Display Control en cuestión de segundos tras un fallo. La app restaura los ajustes guardados de la pantalla. Si sales de la app normalmente, se queda cerrada.";
-"app.whatsNew.fixed1" = "Iluminar ahora funciona siempre que la pantalla esté oscura, incluso sin permiso de Monitorización de entrada.";
-"app.whatsNew.fixed2" = "Si desconectas el último teclado, trackpad o ratón conectado mientras la pantalla está oscura, la pantalla se ilumina.";
+"app.whatsNew.summary" = "Nuevo icono de la app y controles más claros en el menú.";
+"app.whatsNew.added1" = "Display Control tiene un nuevo icono de luna de color índigo.";
+"app.whatsNew.changed1" = "La atenuación automática ahora se llama «Pantalla oscura en tu ausencia». El menú indica si está activada, desactivada o en pausa y muestra una sola opción para activarla o desactivarla.";
 "app.settings.windowTitle" = "Ajustes de %@";
 "app.menu.allowInputMonitoring" = "Permitir Monitorización de entrada…";
 "app.menu.state.paused" = "Pantalla oscura en tu ausencia: en pausa";

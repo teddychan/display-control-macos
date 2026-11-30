@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-11-30)
+
+- Display Control has a new indigo moon icon.
+- **Auto-dim** is now called **Dark When Away**. The menu spells out **On**, **Off**, or **Paused** and shows a single **Turn On** or **Turn Off** command.
+
 ## 1.0.1 (2026-11-30)
 
 - With **Launch at login** on and the background item allowed in System Settings, macOS reopens Display Control within seconds of a crash. The app restores the display's saved settings. Choosing **Quit** leaves the app closed.

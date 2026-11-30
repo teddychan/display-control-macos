@@ -20,10 +20,9 @@
 "app.menu.darkNow" = "立即变暗";
 "app.menu.lightNow" = "立即点亮";
 "app.display.unnamed" = "显示器";
-"app.whatsNew.summary" = "新增崩溃恢复功能，并修复两处恢复屏幕亮度的问题。";
-"app.whatsNew.added1" = "开启“登录时启动”并在“系统设置”中允许后台项目后，如果 Display Control 崩溃，macOS 会在几秒内重新打开它。应用会恢复已保存的显示器设置。正常退出后，应用会保持关闭。";
-"app.whatsNew.fixed1" = "只要显示器处于变暗状态，就可以选择“立即点亮”，即使没有输入监控权限也可以使用。";
-"app.whatsNew.fixed2" = "显示器变暗时，如果断开最后一个已连接的键盘、触控板或鼠标，显示器会恢复亮度。";
+"app.whatsNew.summary" = "新的应用图标，菜单操作也更清楚。";
+"app.whatsNew.added1" = "Display Control 换上了靛蓝色月亮图标。";
+"app.whatsNew.changed1" = "“自动变暗”现在叫“离开时变暗”。菜单会用文字显示已开启、已关闭或已暂停，并且只显示“开启”或“关闭”其中一个选项。";
 "app.settings.windowTitle" = "%@ 设置";
 "app.menu.allowInputMonitoring" = "允许输入监控…";
 "app.menu.state.paused" = "离开时变暗：已暂停";

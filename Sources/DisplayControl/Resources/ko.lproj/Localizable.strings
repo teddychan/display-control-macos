@@ -20,10 +20,9 @@
 "app.menu.darkNow" = "지금 어둡게";
 "app.menu.lightNow" = "지금 밝게";
 "app.display.unnamed" = "디스플레이";
-"app.whatsNew.summary" = "충돌 후 복구 기능을 추가하고 디스플레이를 다시 밝게 하는 동작 두 가지를 수정했습니다.";
-"app.whatsNew.added1" = "‘로그인 시 실행’이 켜져 있고 시스템 설정에서 백그라운드 항목을 허용하면, 충돌 후 몇 초 안에 macOS가 Display Control을 다시 엽니다. 앱은 저장된 디스플레이 설정을 복원합니다. 정상적으로 종료하면 앱이 닫힌 상태로 유지됩니다.";
-"app.whatsNew.fixed1" = "디스플레이가 어두울 때는 입력 모니터링 권한 없이도 ‘지금 밝게’를 사용할 수 있습니다.";
-"app.whatsNew.fixed2" = "디스플레이가 어두울 때 연결된 키보드, 트랙패드, 마우스 중 마지막 장치의 연결을 해제하면 화면이 다시 밝아집니다.";
+"app.whatsNew.summary" = "새 앱 아이콘과 더 명확해진 메뉴 조작.";
+"app.whatsNew.added1" = "Display Control의 아이콘이 남색 달 모양으로 바뀌었습니다.";
+"app.whatsNew.changed1" = "‘자동 어둡게’의 이름이 ‘자리 비울 때 화면 어둡게’로 바뀌었습니다. 메뉴에 켬, 끔, 일시 정지 상태가 글자로 표시되고, 켜기와 끄기 중 하나만 나타납니다.";
 "app.settings.windowTitle" = "%@ 설정";
 "app.menu.allowInputMonitoring" = "입력 모니터링 허용…";
 "app.menu.state.paused" = "자리 비울 때 화면 어둡게: 일시 정지";

@@ -1,6 +1,7 @@
 import AppKit
 import CryptoKit
 import DragonKit
+import Observation
 import OSLog
 import Security
 import ServiceManagement
@@ -8,6 +9,7 @@ import ServiceManagement
 @MainActor
 enum CrashRecovery {
     nonisolated static let agentArgument = "--crash-recovery-agent"
+    static let availability = RecoveryAvailability()
 
     private static let log = Logger(subsystem: AppIdentity.bundleID, category: "crash-recovery")
     private static let plistName = "\(AppIdentity.bundleID).recovery.plist"
@@ -31,6 +33,7 @@ enum CrashRecovery {
     static func setEnabled(_ enabled: Bool) {
         shouldEnable = enabled
         if !enabled {
+            availability.issue = nil
             LoginItem.setEnabled(false)
             UserDefaults.standard.removeObject(forKey: registeredBuildKey)
             if service.status == .enabled || service.status == .requiresApproval { unregister() }
@@ -39,25 +42,27 @@ enum CrashRecovery {
         guard !unregistering else { return }
         guard let installedBuild, quitRecord.session != nil else {
             log.error("The recovery agent is unavailable. Using the standard login item.")
+            availability.issue = .unavailable
             LoginItem.setEnabled(true)
             return
         }
 
         let recordedBuild = UserDefaults.standard.string(forKey: registeredBuildKey)
-        switch RecoveryRegistration.action(status: service.status, recordedBuild: recordedBuild, installedBuild: installedBuild) {
+        let status = service.status
+        switch RecoveryRegistration.action(status: status, recordedBuild: recordedBuild, installedBuild: installedBuild) {
         case .register:
             register(installedBuild)
         case .refresh:
             // Keep a login entry if the app exits before it can register the replacement.
             LoginItem.setEnabled(true)
             unregister()
-        case .fallback:
-            log.error("Service Management could not find the recovery agent.")
-            LoginItem.setEnabled(true)
         case .keep:
-            // Migrate the registration used by 1.0.0, including when the agent awaits approval.
-            LoginItem.setEnabled(false)
+            applyRegistrationStatus(status)
         }
+    }
+
+    static func openLoginItemsSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     static func uninstall() {
@@ -74,8 +79,12 @@ enum CrashRecovery {
         service.unregister { error in
             Task { @MainActor in
                 unregistering = false
-                if let error { logRegistrationError(error) }
-                else if shouldEnable, let installedBuild { register(installedBuild) }
+                if let error {
+                    logRegistrationError(error)
+                    if shouldEnable { applyRegistrationStatus(service.status) }
+                } else if shouldEnable, let installedBuild {
+                    register(installedBuild)
+                }
             }
         }
     }
@@ -87,7 +96,17 @@ enum CrashRecovery {
         } catch {
             logRegistrationError(error)
         }
-        if service.status == .enabled || service.status == .requiresApproval { LoginItem.setEnabled(false) }
+        let status = service.status
+        log.info("Recovery agent status after registration attempt: \(status.rawValue, privacy: .public)")
+        applyRegistrationStatus(status)
+    }
+
+    private static func applyRegistrationStatus(_ status: SMAppService.Status) {
+        let issue = RecoveryAvailability.Issue(status: status)
+        availability.issue = issue
+        // Keep ordinary launch at login when registration failed. An agent awaiting approval
+        // already has a registration, so do not create a second entry around that choice.
+        LoginItem.setEnabled(issue == .unavailable)
     }
 
     private static func logRegistrationError(_ error: any Error) {
@@ -161,16 +180,35 @@ enum CrashRecovery {
 }
 
 enum RecoveryRegistration {
-    case register, refresh, fallback, keep
+    case register, refresh, keep
 
     static func action(status: SMAppService.Status, recordedBuild: String?, installedBuild: String) -> Self {
         switch status {
-        case .notRegistered: .register
+        // Background Task Management can report a missing record as .notFound even when
+        // the agent is bundled. The caller has already checked the plist and executable.
+        case .notRegistered, .notFound: .register
         case .enabled where recordedBuild != installedBuild: .refresh
-        case .notFound: .fallback
         default: .keep
         }
     }
+}
+
+@MainActor
+@Observable
+final class RecoveryAvailability {
+    enum Issue: Equatable {
+        case approvalRequired, unavailable
+
+        init?(status: SMAppService.Status) {
+            switch status {
+            case .enabled: return nil
+            case .requiresApproval: self = .approvalRequired
+            default: self = .unavailable
+            }
+        }
+    }
+
+    fileprivate(set) var issue: Issue?
 }
 
 /// Both processes see this record. A clean Quit suppresses reopening only until the app is

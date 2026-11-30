@@ -4,6 +4,9 @@
 "app.general.startup" = "시작";
 "app.general.launchAtLogin" = "로그인 시 실행";
 "app.general.launchAtLoginHint" = "로그인할 때 Display Control을 실행하고 예기치 않게 종료되면 다시 실행합니다.";
+"app.general.recoveryApproval" = "충돌 복구를 사용하려면 ‘로그인 항목 및 확장 프로그램’에서 Display Control을 허용하세요.";
+"app.general.recoveryOpenLoginItems" = "로그인 항목 열기";
+"app.general.recoveryUnavailable" = "충돌 복구를 사용할 수 없습니다. macOS에서 백그라운드 항목을 등록하지 못했습니다.";
 "app.general.menuBar" = "메뉴 막대";
 "app.general.showInMenuBar" = "메뉴 막대에 표시";
 "app.general.showInMenuBarHint" = "메뉴 막대 아이콘을 숨깁니다. 실행 시 숨겨져 있으면 다시 켤 수 있도록 설정이 자동으로 열립니다.";

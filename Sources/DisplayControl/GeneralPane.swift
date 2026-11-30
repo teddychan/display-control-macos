@@ -25,6 +25,15 @@ private struct GeneralPaneView: View {
             DragonSection(LocalizedStringKey(L("app.general.startup"))) {
                 Toggle(L("app.general.launchAtLogin"), isOn: $model.launchAtLogin)
                     .dragonAnnotation(LocalizedStringKey(L("app.general.launchAtLoginHint")))
+                if let issue = CrashRecovery.availability.issue {
+                    if issue == .approvalRequired {
+                        Text(L("app.general.recoveryApproval"))
+                        Button(L("app.general.recoveryOpenLoginItems"), action: CrashRecovery.openLoginItemsSettings)
+                            .buttonStyle(.link)
+                    } else {
+                        Text(L("app.general.recoveryUnavailable"))
+                    }
+                }
             }
             DragonSection(LocalizedStringKey(L("app.general.menuBar"))) {
                 Toggle(L("app.general.showInMenuBar"), isOn: $model.showInMenuBar)

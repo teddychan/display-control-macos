@@ -4,6 +4,9 @@
 "app.general.startup" = "启动";
 "app.general.launchAtLogin" = "登录时启动";
 "app.general.launchAtLoginHint" = "登录时启动 Display Control，意外退出后自动重新启动。";
+"app.general.recoveryApproval" = "请在“登录项与扩展”中允许 Display Control，以启用崩溃恢复。";
+"app.general.recoveryOpenLoginItems" = "打开登录项";
+"app.general.recoveryUnavailable" = "崩溃恢复不可用。macOS 未能注册后台项目。";
 "app.general.menuBar" = "菜单栏";
 "app.general.showInMenuBar" = "在菜单栏中显示";
 "app.general.showInMenuBarHint" = "隐藏菜单栏图标。如果启动时已隐藏，将自动打开设置以便重新开启。";

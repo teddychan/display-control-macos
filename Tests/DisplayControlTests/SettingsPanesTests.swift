@@ -51,7 +51,7 @@ struct SettingsPanesTests {
             == "Display Control can't read the settings it saved to restore this display. It keeps trying.")
         status.needsInputMonitoring = true
         #expect(StatusMenu.pausedDetail(status, appName: "Display Control")
-            == "Display Control needs Input Monitoring to notice when you're back at the desk.")
+            == "Needs Input Monitoring to notice you're back")
         status = AutoDimStatus(
             isDark: false, displayName: "Studio Display", autoDim: true, dimAfterMinutes: 5,
             needsInputMonitoring: false, canGoDark: false, isWatching: false

@@ -53,13 +53,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d минута бездействия</string>
+			<string>%d минуту</string>
 			<key>few</key>
-			<string>%d минуты бездействия</string>
+			<string>%d минуты</string>
 			<key>many</key>
-			<string>%d минут бездействия</string>
+			<string>%d минут</string>
 			<key>other</key>
-			<string>%d минуты бездействия</string>
+			<string>%d минуты</string>
 		</dict>
 	</dict>
 </dict>

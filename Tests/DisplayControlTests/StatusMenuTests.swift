@@ -33,7 +33,7 @@ struct StatusMenuTests {
 
     /// The Dim After submenu as a user sees it, a checkmark before the current value.
     private func dimAfterChoices(_ items: [NSMenuItem]) -> [String] {
-        let submenu = items.last?.submenu?.items ?? []
+        let submenu = items.first { $0.submenu != nil }?.submenu?.items ?? []
         return submenu.map { ($0.state == .on ? "✓ " : "") + $0.title }
     }
 
@@ -82,25 +82,25 @@ struct StatusMenuTests {
         #expect(debug == expected)
     }
 
-    @Test func lightStateLineThenSeparatorThenDarkNowThenGreyedLightNow() {
+    @Test func onAndLitShowsTheDelayAndTurnOffAction() {
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
         let items = appItems(light)
 
         #expect(shown(items) == [
-            "Studio Display is light (off)", "---", "Auto-dim", "Dark Now", "Light Now (off)", "Dim After",
+            "Dark When Away: On (off)", "Turn Off Dark When Away", "Go Dark After", "---", "Dark Now", "Light Now (off)",
         ])
-        #expect(subtitles(items) == ["Goes dark after 5 minutes idle"])
-        #expect(items.first { $0.title == "Auto-dim" }?.state == .on)
-        #expect(items.filter { !$0.isHidden && !$0.isSeparatorItem && $0.isEnabled }.allSatisfy { $0.image != nil })
+        #expect(subtitles(items) == ["Goes dark after 5 minutes away"])
+        #expect(items[2].state == .off)
+        #expect(items[2].image == nil)
     }
 
     @Test func darkStateGreysDarkNow() {
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
         let items = appItems(dark)
         #expect(shown(items) == [
-            "Studio Display is dark (off)", "---", "Auto-dim", "Dark Now (off)", "Light Now", "Dim After",
+            "Dark When Away: On (off)", "Turn Off Dark When Away", "Go Dark After", "---", "Dark Now (off)", "Light Now",
         ])
-        #expect(subtitles(items) == ["Touch a key or the trackpad to light it"])
+        #expect(subtitles(items) == ["Studio Display is dark · Touch a key to light it"])
     }
 
     @Test func noControllableDisplayGreysBoth() {
@@ -110,25 +110,32 @@ struct StatusMenuTests {
         none.status.canGoDark = false
         let items = appItems(none)
         #expect(shown(items) == [
-            "No display to dim (off)", "---", "Auto-dim", "Dark Now (off)", "Light Now (off)", "Dim After",
+            "Dark When Away: On (off)", "Turn Off Dark When Away", "Go Dark After", "---", "Dark Now (off)", "Light Now (off)",
         ])
-        #expect(subtitles(items).isEmpty)
+        #expect(subtitles(items) == ["No display to dim"])
     }
 
     @Test(arguments: [false, true])
-    func missingInputMonitoringPausesAndOffersAllowFirst(isDark: Bool) {
+    func missingInputMonitoringPausesAndStillLetsYouTurnItOff(isDark: Bool) {
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
         var state = isDark ? dark : light
         state.status.needsInputMonitoring = true
-        let items = appItems(state)
+        var changes: [Bool] = []
+        let items = StatusMenu.appItems(
+            state, onAllowInputMonitoring: {}, onAutoDim: { changes.append($0) },
+            onDarkNow: {}, onLightNow: {}, onDimAfter: { _ in }
+        )
 
         #expect(shown(items) == [
-            "Allow Input Monitoring…", "Auto-dim is paused (off)", "---",
-            "Auto-dim (off)", "Dark Now (off)", isDark ? "Light Now" : "Light Now (off)", "Dim After",
+            "Dark When Away: Paused (off)", "Allow Input Monitoring…", "Turn Off Dark When Away",
+            "Go Dark After", "---", "Dark Now (off)", isDark ? "Light Now" : "Light Now (off)",
         ])
-        let stateLine = items.first { $0.title == "Auto-dim is paused" }
-        #expect(stateLine?.subtitle == "Display Control needs Input Monitoring to notice when you're back at the desk.")
-        #expect(items[0].image != nil)
+        #expect(subtitles(items) == ["Needs Input Monitoring to notice you're back"])
+        #expect(items[1].image != nil)
+        #expect(items[2].state == .off)
+        #expect(items[2].image == nil)
+        _ = items[2].target?.perform(items[2].action, with: items[2])
+        #expect(changes == [false])
     }
 
     @Test func aDisplayAnotherCopyHasDarkSaysSoAndOffersNoDarkNow() {
@@ -138,10 +145,9 @@ struct StatusMenuTests {
         let items = appItems(state)
 
         #expect(shown(items) == [
-            "Another copy of Display Control is dimming this display (off)", "---",
-            "Auto-dim", "Dark Now (off)", "Light Now (off)", "Dim After",
+            "Dark When Away: On (off)", "Turn Off Dark When Away", "Go Dark After", "---", "Dark Now (off)", "Light Now (off)",
         ])
-        #expect(items.first { $0.title.hasPrefix("Another copy") }?.subtitle == "Studio Display")
+        #expect(subtitles(items) == ["Another copy of Display Control is dimming this display"])
     }
 
     @Test(arguments: [false, true])
@@ -153,8 +159,8 @@ struct StatusMenuTests {
         let items = appItems(state)
 
         #expect(shown(items) == [
-            "Auto-dim is paused (off)", "---", "Auto-dim", "Dark Now (off)",
-            isDark ? "Light Now" : "Light Now (off)", "Dim After",
+            "Dark When Away: Paused (off)", "Turn Off Dark When Away", "Go Dark After", "---",
+            "Dark Now (off)", isDark ? "Light Now" : "Light Now (off)",
         ])
         #expect(subtitles(items) == ["Can't watch the keyboard and trackpad right now"])
     }
@@ -167,13 +173,14 @@ struct StatusMenuTests {
         let items = appItems(state)
 
         #expect(shown(items) == [
-            "Auto-dim is paused (off)", "---", "Auto-dim", "Dark Now (off)", "Light Now (off)", "Dim After",
+            "Dark When Away: Paused (off)", "Turn Off Dark When Away", "Go Dark After", "---", "Dark Now (off)", "Light Now (off)",
         ])
         #expect(subtitles(items) == [
             "Display Control can't read the settings it saved to restore this display. It keeps trying.",
         ])
-        #expect(items.first { $0.title == "Auto-dim" }?.state == .on)
-        #expect(items.last?.submenu?.items.allSatisfy(\.isEnabled) == true)
+        #expect(items[2].state == .off)
+        #expect(items[2].image == nil)
+        #expect(items.first { $0.submenu != nil }?.submenu?.items.allSatisfy(\.isEnabled) == true)
     }
 
     @Test func anOpenMenuReturnsToItsUsualTextOnceTheSavedStateIsRead() {
@@ -184,11 +191,11 @@ struct StatusMenuTests {
         unreadable.status.canGoDark = false
 
         StatusMenu.apply(unreadable, to: menu)
-        #expect(Array(shown(menu.items).prefix(1)) == ["Auto-dim is paused (off)"])
+        #expect(Array(shown(menu.items).prefix(1)) == ["Dark When Away: Paused (off)"])
 
         StatusMenu.apply(light, to: menu)
-        #expect(Array(shown(menu.items).prefix(3)) == ["Studio Display is light (off)", "---", "Auto-dim"])
-        #expect(subtitles(menu.items) == ["Goes dark after 5 minutes idle"])
+        #expect(Array(shown(menu.items).prefix(3)) == ["Dark When Away: On (off)", "Turn Off Dark When Away", "Go Dark After"])
+        #expect(subtitles(menu.items) == ["Goes dark after 5 minutes away"])
     }
 
     @Test func allowInputMonitoringRunsItsAction() {
@@ -199,7 +206,7 @@ struct StatusMenuTests {
             state, onAllowInputMonitoring: { ran += 1 }, onAutoDim: { _ in }, onDarkNow: {}, onLightNow: {}, onDimAfter: { _ in }
         )
 
-        _ = items[0].target?.perform(items[0].action, with: items[0])
+        _ = items[1].target?.perform(items[1].action, with: items[1])
 
         #expect(ran == 1)
     }
@@ -211,11 +218,11 @@ struct StatusMenuTests {
         missing.status.needsInputMonitoring = true
 
         StatusMenu.apply(missing, to: menu)
-        #expect(Array(shown(menu.items).prefix(2)) == ["Allow Input Monitoring…", "Auto-dim is paused (off)"])
+        #expect(Array(shown(menu.items).prefix(2)) == ["Dark When Away: Paused (off)", "Allow Input Monitoring…"])
 
         StatusMenu.apply(light, to: menu)
-        #expect(Array(shown(menu.items).prefix(1)) == ["Studio Display is light (off)"])
-        #expect(subtitles(menu.items) == ["Goes dark after 5 minutes idle"])
+        #expect(Array(shown(menu.items).prefix(1)) == ["Dark When Away: On (off)"])
+        #expect(subtitles(menu.items) == ["Goes dark after 5 minutes away"])
     }
 
     @Test func anOpenMenuUpdatesInPlace() {
@@ -227,7 +234,7 @@ struct StatusMenuTests {
 
         #expect(menu.items == before)
         #expect(Array(shown(menu.items).prefix(5)) == [
-            "Studio Display is dark (off)", "---", "Auto-dim", "Dark Now (off)", "Light Now",
+            "Dark When Away: On (off)", "Turn Off Dark When Away", "Go Dark After", "---", "Dark Now (off)",
         ])
     }
 
@@ -242,8 +249,8 @@ struct StatusMenuTests {
             onDimAfter: { ran.append("dimAfter \($0)") }
         )
 
-        for item in items[3...5] { _ = item.target?.perform(item.action, with: item) }
-        for choice in items[6].submenu?.items ?? [] { _ = choice.target?.perform(choice.action, with: choice) }
+        for item in [items[2], items[5], items[6]] { _ = item.target?.perform(item.action, with: item) }
+        for choice in items[3].submenu?.items ?? [] { _ = choice.target?.perform(choice.action, with: choice) }
 
         #expect(ran == [
             "autoDim false", "dark", "light",
@@ -261,11 +268,12 @@ struct StatusMenuTests {
         )
 
         #expect(shown(items) == [
-            "Studio Display is light (off)", "---", "Auto-dim", "Dark Now", "Light Now (off)", "Dim After",
+            "Dark When Away: Off (off)", "Turn On Dark When Away", "Go Dark After", "---", "Dark Now", "Light Now (off)",
         ])
-        #expect(subtitles(items) == ["Auto-dim is off"])
-        let autoDim = items[3]
+        #expect(subtitles(items) == ["The display stays lit"])
+        let autoDim = items[2]
         #expect(autoDim.state == .off)
+        #expect(autoDim.image == nil)
         _ = autoDim.target?.perform(autoDim.action, with: autoDim)
         #expect(turnedOn == [true])
     }
@@ -274,7 +282,7 @@ struct StatusMenuTests {
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
         var state = dark
         state.status.autoDim = false
-        #expect(subtitles(appItems(state)) == ["Touch a key or the trackpad to light it"])
+        #expect(subtitles(appItems(state)) == ["Studio Display is dark · Touch a key to light it"])
     }
 
     @Test func waitingForLocalInputSaysSoInsteadOfACountdown() {
@@ -288,7 +296,7 @@ struct StatusMenuTests {
         LocalizationManager.shared.appStringsBundle = AppResources.stringsBundle
         var state = light
         state.status.dimAfterMinutes = 1
-        #expect(subtitles(appItems(state)) == ["Goes dark after 1 minute idle"])
+        #expect(subtitles(appItems(state)) == ["Goes dark after 1 minute away"])
     }
 
     @Test func dimAfterListsEveryChoiceWithACheckmarkOnTheCurrentOne() {
@@ -300,8 +308,8 @@ struct StatusMenuTests {
         #expect(dimAfterChoices(items) == [
             "1 Minute", "2 Minutes", "5 Minutes", "10 Minutes", "✓ 15 Minutes", "30 Minutes", "60 Minutes",
         ])
-        #expect(items.last?.image != nil)
-        #expect(items.last?.submenu?.items.allSatisfy(\.isEnabled) == true)
+        #expect(items.first { $0.submenu != nil }?.image != nil)
+        #expect(items.first { $0.submenu != nil }?.submenu?.items.allSatisfy(\.isEnabled) == true)
     }
 
     @Test func anOpenMenuMovesTheCheckmarks() {
@@ -315,7 +323,8 @@ struct StatusMenuTests {
         StatusMenu.apply(changed, to: menu)
 
         #expect(dimAfterChoices(items).filter { $0.hasPrefix("✓") } == ["✓ 60 Minutes"])
-        #expect(items[3].state == .off)
+        #expect(items[2].title == "Turn On Dark When Away")
+        #expect(items[2].state == .off)
     }
 
     @Test func iconGlyphPrecedenceAcrossAllStates() {

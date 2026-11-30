@@ -3,7 +3,7 @@
 "app.pane.general" = "Général";
 "app.general.startup" = "Démarrage";
 "app.general.launchAtLogin" = "Ouvrir à la connexion";
-"app.general.launchAtLoginHint" = "Lance Display Control automatiquement à votre connexion.";
+"app.general.launchAtLoginHint" = "Ouvre Display Control à la connexion et le relance s’il se ferme de façon inattendue.";
 "app.general.menuBar" = "Barre des menus";
 "app.general.showInMenuBar" = "Afficher dans la barre des menus";
 "app.general.showInMenuBarHint" = "Masque l'icône de la barre des menus. Si elle est masquée au lancement, les Réglages s'ouvrent automatiquement pour la réactiver.";

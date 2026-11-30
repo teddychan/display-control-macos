@@ -3,7 +3,7 @@
 "app.pane.general" = "일반";
 "app.general.startup" = "시작";
 "app.general.launchAtLogin" = "로그인 시 실행";
-"app.general.launchAtLoginHint" = "로그인할 때 Display Control을 자동으로 실행합니다.";
+"app.general.launchAtLoginHint" = "로그인할 때 Display Control을 실행하고 예기치 않게 종료되면 다시 실행합니다.";
 "app.general.menuBar" = "메뉴 막대";
 "app.general.showInMenuBar" = "메뉴 막대에 표시";
 "app.general.showInMenuBarHint" = "메뉴 막대 아이콘을 숨깁니다. 실행 시 숨겨져 있으면 다시 켤 수 있도록 설정이 자동으로 열립니다.";

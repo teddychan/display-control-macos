@@ -3,13 +3,13 @@
     <channel>
         <title>Display Control</title>
         <item>
-            <title>1.0.1</title>
-            <pubDate>Mon, 30 Nov 2026 14:24:31 +0000</pubDate>
-            <sparkle:version>72</sparkle:version>
-            <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+            <title>1.0.2</title>
+            <pubDate>Mon, 30 Nov 2026 15:13:21 +0000</pubDate>
+            <sparkle:version>76</sparkle:version>
+            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/teddychan/display-control-macos/releases/download/v1.0.1/DisplayControl-v1.0.1.zip" length="1661958" type="application/octet-stream" sparkle:edSignature="xOUH4VUHsbxtP+SN+0r1wJ31Ew3YuZo02jQDTD5HUM6XonUNM8vd+mpxwOxUY/r/P7yWX7IDj9EBwRF/FLKVAg=="/>
+            <enclosure url="https://github.com/teddychan/display-control-macos/releases/download/v1.0.2/DisplayControl-v1.0.2.zip" length="1830267" type="application/octet-stream" sparkle:edSignature="9S+VqA3l5PaUmncRNh1he/9ZVuI+PYl0UdZeODmUsx6SmV/rSSLXcxA/IIivlffkGOC1mRNuGqHfjwuvVsM4Ag=="/>
         </item>
     </channel>
 </rss>
